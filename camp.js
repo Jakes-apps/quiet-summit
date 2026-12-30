@@ -43,10 +43,10 @@ function look(T,x,y,sunAz){ // what a camp at x,y would see and how safe it is
 // Flat, dry, open ground with a view. start/top: Dijkstra results from the start and towards the summit.
 function findCamps(T,top,fromStart,toTop,o){
   const wet=new Uint8Array(N*N);for(let i=0;i<N*N;i++)wet[i]=T.lake[i]||(T.water&&T.water[i])?1:0;
-  const W=spread(wet),lake=spread(T.lake),road=T.road?spread(T.road):null,zt=T.h[Math.round(top.y)*N+Math.round(top.x)],rel=Math.max(zt-T.min,1),c=[];
+  const W=spread(wet),lake=spread(T.lake),road=T.road?spread(T.road):null,home=T.homes?spread(T.homes):null,zt=T.h[Math.round(top.y)*N+Math.round(top.x)],rel=Math.max(zt-T.min,1),c=[];
   for(let r=8;r<N-8;r+=2)for(let q=8;q<N-8;q+=2){const i=r*N+q;if(lake[i]<1.6||T.slope[i]>7||T.h[i]<T.min+rel*.18)continue;
     if(Math.max(T.slope[i-1],T.slope[i+1],T.slope[i-N],T.slope[i+N])>12)continue;if(road&&road[i]<8)continue;
-    if(W[i]<1)continue;if(Math.hypot(q-top.x,r-top.y)<5||fromStart[i]>14||toTop[i]>14)continue;
+    if(W[i]<1)continue;if(T.field&&(T.field[i]||T.land[i]===2||T.land[i]===5))continue;if(home&&home[i]<6)continue;if(Math.hypot(q-top.x,r-top.y)<5||fromStart[i]>14||toTop[i]>14)continue;
     let near=0;for(const h of T.hub)if(Math.hypot(h.x-q,h.y-r)<8)near=1;if(near)continue;c.push([q,r,i])}
   const out=[];for(const[x,y,i]of c){const v=look(T,x,y,o.az);if(o.snow&&v.slide||v.rock||v.tpi<-22)continue;
     const w=T.water||W[i]<40?(W[i]<3?.7:W[i]<16?1:W[i]<30?.5:.1):.3,sh=v.tpi>45?.15:v.tpi>25?.5:1,hi=clamp((T.h[i]-T.min)/rel*1.3,0,1);

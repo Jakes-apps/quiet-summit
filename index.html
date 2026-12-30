@@ -91,6 +91,7 @@ h1{font-size:36px;margin-bottom:4px}
 </style>
 <div class="sec live"><h2>Choose or draw a route</h2>
  <div id="opts"></div>
+ <div id="land" class="rule" style="display:grid;gap:4px;margin:10px 0 0"></div>
  <div id="edit"><p class="small">Or make it yours on the mountain. Points can be dragged.</p>
  <div class="row" role="group" aria-label="Drawing tools"><button id="mStart" aria-pressed="false">Choose parking</button><button id="mVia" aria-pressed="false">Go through here</button><button id="mBusy" aria-pressed="false">Avoid here</button></div>
  <div class="row"><button id="undo">Undo</button><button id="redo">Redo</button><button id="clear">Clear my points</button><button id="gpxIn">Import GPX</button></div>
@@ -150,10 +151,10 @@ h1{font-size:36px;margin-bottom:4px}
  <div id="saved" style="display:grid;gap:8px;margin-top:8px"></div>
 </div>
 <div class="sec pwa" hidden><div id="inst"><h2>Put it on your Home Screen</h2><p id="instTx"></p><button class="pri" id="instB" style="margin-top:10px">Install</button></div><p class="small" style="margin-top:8px">Any mountain you open with signal stays on this device for use without it.</p></div>
-<div class="sec"><h2>Check before you go</h2><p>Routes are worked out from the shape of the ground, about 40 m at a time. They can't see cliffs smaller than that, crevasses, loose rock, private land, closures or whether a trail exists. Compare every route with an official map and the local forecast, and tell someone where you're going.</p>
+<div class="sec"><h2>Check before you go</h2><p>Routes are worked out from the shape of the ground, about 40 m at a time. They can't see cliffs smaller than that, crevasses, loose rock, closures or every private boundary. Farmland is avoided where the map shows it, but maps have gaps. Compare every route with an official map and the local forecast, and tell someone where you're going.</p>
 <p class="small" style="margin-top:12px">Terrain for the ready mountains: AW3D30 © JAXA. Peak list: Natural Earth. Times: DIN 33466 walking-time rule. <span id="osmc"></span></p></div>
 </main></div>
 <script src="lib/three.min.js"></script>
 <script src="lib/OrbitControls.js"></script>
-<script src="peaks.js"></script><script src="engine.js"></script><script src="camp.js"></script><script src="app.js"></script>
+<script src="peaks.js"></script><script src="engine.js"></script><script src="mvt.js"></script><script src="camp.js"></script><script src="app.js"></script>
 </body></html>

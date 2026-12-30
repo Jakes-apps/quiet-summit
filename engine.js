@@ -72,7 +72,7 @@ function search(T,src,{limit=35,mult=null,rev=false,dst=null}={}){
       let st=slope[j];if(dx*dx+dy*dy>2){const m=slope[(r+(dy>>1))*N+c+(dx>>1)];if(m>st)st=m}
       const grade=Math.atan(Math.abs(dz)/dist)/RAD;if(grade>22)t*=1+(grade-22)*.12;
       const over=st-limit;if(over>0)t*=1+over*over*.35;else if(st>22)t*=1+(st-22)*.03;
-      if(lake[j])t*=80;if(path[j])t*=.55;else if(T.lane&&T.lane[j])t*=.7;else if(T.river&&T.river[j])t*=15;if(mult)t*=mult[j];
+      if(lake[j]&&!(T.ways&&(T.ways.path[j]||T.ways.lane[j])))t*=80;if(T.cost)t*=T.cost[j];else if(path[j])t*=.55;else if(T.lane&&T.lane[j])t*=.7;else if(T.river&&T.river[j])t*=15;if(mult)t*=mult[j];
       const nd=D[i]+t;if(nd<D[j]){D[j]=nd;from[j]=i;push(nd,j)}
     }
   }
