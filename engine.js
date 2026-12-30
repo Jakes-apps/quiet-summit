@@ -44,8 +44,8 @@ class Terrain{
   fromLL(lat,lon){return{x:(lon-this.lon)*this.kx/CELL+MID,y:MID-(lat-this.lat)*this.ky/CELL}}
   inside(p){return p.x>=1&&p.y>=1&&p.x<=N-2&&p.y<=N-2}
   peakNear(p,cells,ele){let b=null,z=-1e9;
-    if(ele){let bd=1e9;const h=this.h; // nearest local top within 70 m of the known height
-      for(let r=Math.max(4,Math.round(p.y-cells));r<=Math.min(N-5,p.y+cells);r++)for(let c=Math.max(4,Math.round(p.x-cells));c<=Math.min(N-5,p.x+cells);c++){const i=r*N+c;if(Math.abs(h[i]-ele)>70)continue;let ok=1;for(let y=-4;y<5&&ok;y++)for(let x=-4;x<5;x++)if(h[i+y*N+x]>h[i]){ok=0;break}
+    if(ele){let bd=1e9;const h=this.h; // nearest local top close to the known height
+      for(let r=Math.max(4,Math.round(p.y-cells));r<=Math.min(N-5,p.y+cells);r++)for(let c=Math.max(4,Math.round(p.x-cells));c<=Math.min(N-5,p.x+cells);c++){const i=r*N+c;if(Math.abs(h[i]-ele)>Math.max(90,ele*.03))continue;let ok=1;for(let y=-4;y<5&&ok;y++)for(let x=-4;x<5;x++)if(h[i+y*N+x]>h[i]){ok=0;break}
         const d=Math.hypot(c-p.x,r-p.y)+Math.abs(h[i]-ele)*.25;if(ok&&d<bd){bd=d;b={x:c,y:r}}}
       if(b)return b}
     for(let r=Math.max(1,Math.round(p.y-cells));r<=Math.min(N-2,p.y+cells);r++)for(let c=Math.max(1,Math.round(p.x-cells));c<=Math.min(N-2,p.x+cells);c++)

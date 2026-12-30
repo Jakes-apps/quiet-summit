@@ -195,7 +195,7 @@ async function open(m,plan){
   try{
     if(m.id){if(!(self.TERRAIN&&self.TERRAIN[m.id]))await script(`terrain/${m.id}.js`);h=await unpack(self.TERRAIN[m.id])}
     else if(m.h){h=m.h}
-    else{ if(!m.exact){const f=await geocode(m.name,m).catch(()=>null);if(f){lat=f.lat;lon=f.lon}else snapTo=100}else snapTo=m.ele?30:12;
+    else{ if(!m.exact){const f=await geocode(m.name,m).catch(()=>null);if(f){lat=f.lat;lon=f.lon}else snapTo=100}else snapTo=m.ele?8:12;
       h=await live(lat,lon,t=>j===job&&wait(t))}
   }catch(err){console.warn(err);h=null}
   if(j!==job)return;
