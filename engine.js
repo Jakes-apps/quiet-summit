@@ -72,7 +72,7 @@ function search(T,src,{limit=35,mult=null,rev=false,dst=null}={}){
       let st=slope[j];if(dx*dx+dy*dy>2){const m=slope[(r+(dy>>1))*N+c+(dx>>1)];if(m>st)st=m}
       const grade=Math.atan(Math.abs(dz)/dist)/RAD;if(grade>22)t*=1+(grade-22)*.12;
       const over=st-limit;if(over>0)t*=1+over*over*.35;else if(st>22)t*=1+(st-22)*.03;
-      if(lake[j])t*=80;if(path[j])t*=.55;if(mult)t*=mult[j];
+      if(lake[j])t*=80;if(path[j])t*=.55;else if(T.lane&&T.lane[j])t*=.7;else if(T.river&&T.river[j])t*=15;if(mult)t*=mult[j];
       const nd=D[i]+t;if(nd<D[j]){D[j]=nd;from[j]=i;push(nd,j)}
     }
   }
@@ -94,6 +94,11 @@ function smooth(p){for(let k=0;k<2;k++)p=p.map((q,i)=>i&&i<p.length-1?{x:(p[i-1]
 // Valley start with the least effort to the summit; `away` lists starts to approach from a different side.
 function findStart(T,top,res,away=[]){
   const z=T.h[Math.round(top.y)*N+Math.round(top.x)],cap=T.min+(z-T.min)*.38;let best=null,bv=Infinity;
+  if(T.starts&&T.starts.length){ // only places to leave a car
+    for(const p of T.starts){const r=Math.round(p.y),c=Math.round(p.x);if(Math.hypot(c-top.x,r-top.y)*CELL<700&&T.starts.length>1)continue;
+      let v=res.D[r*N+c];for(const a of away){let t=Math.abs(Math.atan2(r-top.y,c-top.x)-Math.atan2(a.y-top.y,a.x-top.x));if(t>Math.PI)t=2*Math.PI-t;if(t<1.2)v*=1+(1.2-t)*.6}
+      if(v<bv){bv=v;best={x:c,y:r}}}
+    if(best)return best}
   for(const relax of[0,1]){
     for(let r=4;r<N-4;r+=2)for(let c=4;c<N-4;c+=2){const i=r*N+c,d=Math.hypot(c-top.x,r-top.y)*CELL;
       if(d<2200||T.lake[i]||T.slope[i]>(relax?20:9)||T.h[i]>cap+(relax?(z-T.min)*.3:0))continue;

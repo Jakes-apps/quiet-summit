@@ -1,5 +1,5 @@
 // Keeps the app, and every mountain you've opened, available without signal.
-const V='qs-app-6',SHELL=['./','index.html','app.js','engine.js','camp.js','peaks.js','lib/three.min.js','lib/OrbitControls.js','manifest.webmanifest','icons/icon-192.png'];
+const V='qs-app-7',SHELL=['./','index.html','app.js','engine.js','camp.js','peaks.js','lib/three.min.js','lib/OrbitControls.js','manifest.webmanifest','icons/icon-192.png'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(V).then(c=>c.addAll(SHELL.map(u=>new Request(u,{cache:'reload'})))).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('qs-app-')&&x!==V).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
 const keep=(name,req,res)=>{if(res.ok){const c=res.clone();caches.open(name).then(x=>x.put(req,c)).catch(()=>{})}return res};

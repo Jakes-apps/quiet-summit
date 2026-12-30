@@ -77,6 +77,7 @@ h1{font-size:36px;margin-bottom:4px}
  <div class="row" id="links"></div>
  <div id="nomap" hidden></div>
  <div id="est">
+  <div id="park" class="rule" style="display:grid;gap:4px"></div>
   <p id="stop" role="alert" hidden style="background:light-dark(#fde8ea,#4a1c22);padding:10px 12px;border-radius:6px;font-weight:600;margin-bottom:10px"></p>
   <div class="sign"><span>Summit</span><b id="tUp"></b></div>
   <div class="sign back"><span>Back down</span><b id="tDn"></b></div>
@@ -91,7 +92,7 @@ h1{font-size:36px;margin-bottom:4px}
 <div class="sec live"><h2>Choose or draw a route</h2>
  <div id="opts"></div>
  <div id="edit"><p class="small">Or make it yours on the mountain. Points can be dragged.</p>
- <div class="row" role="group" aria-label="Drawing tools"><button id="mStart" aria-pressed="false">Set start</button><button id="mVia" aria-pressed="false">Go through here</button><button id="mBusy" aria-pressed="false">Avoid here</button></div>
+ <div class="row" role="group" aria-label="Drawing tools"><button id="mStart" aria-pressed="false">Choose parking</button><button id="mVia" aria-pressed="false">Go through here</button><button id="mBusy" aria-pressed="false">Avoid here</button></div>
  <div class="row"><button id="undo">Undo</button><button id="redo">Redo</button><button id="clear">Clear my points</button><button id="gpxIn">Import GPX</button></div>
  <input type="file" id="fGpx" accept=".gpx,.xml" hidden aria-label="GPX file">
  <label class="row" style="margin-top:10px;align-items:center"><input type="checkbox" id="loop" style="width:22px;min-height:22px;accent-color:var(--red)"> Come down a different way</label></div>
