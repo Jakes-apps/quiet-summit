@@ -6,7 +6,7 @@ A mountain route planner that runs in the browser and installs to a phone or lap
 
 1. In this repository, open **Settings**, then **Pages**.
 2. Under **Branch**, choose `main` and `/ (root)`, then **Save**.
-3. After a minute or two the app is at `https://YOUR-NAME.github.io/REPOSITORY-NAME/`.
+3. After a minute or two the app is at `https://jakes-apps.github.io/quiet-summit/`.
 
 ## Install it
 

@@ -41,7 +41,7 @@ input,select{width:100%;min-height:44px;font-size:16px;padding:8px 10px;border:1
  <canvas id="gl"></canvas>
  <div class="flag" id="fTop" hidden></div><div class="flag r" id="fStart" hidden>Start</div>
  <div class="tools top">
-  <div class="seg" role="group" aria-label="View"><button id="v3" aria-pressed="true">3D</button><button id="v2" aria-pressed="false">Map</button></div>
+  <div class="seg" role="group" aria-label="View"><button id="v3" aria-pressed="true">3D</button><button id="v2" aria-pressed="false">Map</button><button id="v360" aria-pressed="false">360°</button></div>
   <div class="seg" role="group" aria-label="Colouring"><button id="lTer" aria-pressed="true">Terrain</button><button id="lSlo" aria-pressed="false">Steepness</button></div>
  </div>
  <div class="tools bot"><div id="hint" role="status">Loading the mountain</div><button id="gps" class="pwa" aria-pressed="false" hidden>My position</button></div>
@@ -143,8 +143,8 @@ h1{font-size:36px;margin-bottom:4px}
 </div>
 
 <div class="sec live"><h2>Take it with you</h2>
- <div class="row"><button class="pri" id="dPlan">Offline plan for phone</button><button id="dGpx">GPX route</button><button id="dStl">3D model (STL)</button></div>
- <p class="small" style="margin-top:8px">The plan opens in any browser with no signal. Load the GPX in OsmAnd, Komoot, Garmin or Google My Maps to follow it by GPS.</p>
+ <div class="row"><button class="pri" id="dPlan">Offline plan for phone</button><button id="dGpx">GPX route</button><button id="dKml">Google Earth route</button><button id="dStl">3D model (STL)</button></div>
+ <p class="small" style="margin-top:8px">The plan opens in any browser with no signal. Load the GPX in OsmAnd, Komoot, Garmin or Google My Maps to follow it by GPS. Open the Google Earth file in Google Earth to see your route and camps there.</p>
  <div class="row" style="margin-top:14px"><button id="save">Save this plan</button><button id="link" class="pwa" hidden>Send plan as a link</button></div><p class="small" id="say" role="status" style="margin-top:6px"></p>
  <div id="saved" style="display:grid;gap:8px;margin-top:8px"></div>
 </div>
