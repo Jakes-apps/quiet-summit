@@ -234,7 +234,10 @@ function addCamp(p){push();S.camps.push({x:p.x,y:p.y,n:1,side:'up',hut:p.hut});s
 const say2=t=>{$('campSay').textContent=t};
 function planCamps(n){
   if(!SP)seek();const L=ruleFor(place0()).nights||3,pool=[...SP].sort((a,b)=>b.q-a.q);if(!pool.length)return say2('No good place to stay was found on this map. Try a different start, or pick your own spot.');
-  push();const pick=pool.slice(0,Math.min(n,6)),a0=Math.atan2(S.start.y-top0.y,S.start.x-top0.x),turn=p=>((Math.atan2(p.y-top0.y,p.x-top0.x)-a0)%(2*Math.PI)+2*Math.PI)%(2*Math.PI);
+  let pick=[];const far=(p,q,g)=>Math.hypot(p.x-q.x,p.y-q.y)>=g;
+  for(const g of[70,55,42,30]){pick=[];for(const p of pool)if(pick.length<Math.min(n,6)&&far(p,S.start,g*.6)&&pick.every(q=>far(p,q,g)))pick.push(p);if(pick.length>=Math.min(n,3)&&pick.reduce((v,p)=>v+(p.hut?14:L),0)>=n)break}
+  if(!pick.length)pick=pool.slice(0,1);
+  push();const a0=Math.atan2(S.start.y-top0.y,S.start.x-top0.x),turn=p=>((Math.atan2(p.y-top0.y,p.x-top0.x)-a0)%(2*Math.PI)+2*Math.PI)%(2*Math.PI);
   $('spots').innerHTML='';pick.sort((a,b)=>turn(a)-turn(b));const half=Math.ceil(pick.length/2);let left=n-pick.length; // a circuit: half the camps before the summit, half after
   S.camps=pick.map((p,i)=>({x:p.x,y:p.y,hut:p.hut,n:1,side:i<half?'up':'down'}));const best=S.camps.map((c,i)=>[pick[i].q,c]).sort((a,b)=>b[0]-a[0]).map(v=>v[1]);
   for(let more=true;left>0&&more;){more=false;for(const c of best)if(left>0&&(c.hut||c.n<L)){c.n++;left--;more=true}}

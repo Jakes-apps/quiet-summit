@@ -51,7 +51,7 @@ function findCamps(T,top,fromStart,toTop,o){
   const out=[];for(const[x,y,i]of c){const v=look(T,x,y,o.az);if(o.snow&&v.slide||v.rock||v.tpi<-22)continue;
     const w=T.water||W[i]<40?(W[i]<3?.7:W[i]<16?1:W[i]<30?.5:.1):.3,sh=v.tpi>45?.15:v.tpi>25?.5:1,hi=clamp((T.h[i]-T.min)/rel*1.3,0,1);
     out.push({x,y,z:T.h[i],s:T.slope[i],q:.46*v.view+.14*w+.16*sh+.16*hi+.04*(v.set||v.rise)+.04*(v.slide?0:1),water:W[i]*CELL,...v,up:fromStart[i],det:Math.max(0,fromStart[i]+toTop[i]-toTop[o.si])})}
-  out.sort((a,b)=>(b.q-b.det*.02)-(a.q-a.det*.02));const pick=[];for(const p of out){if(pick.every(k=>Math.hypot(k.x-p.x,k.y-p.y)>24))pick.push(p);if(pick.length>=9)break}
+  out.sort((a,b)=>(b.q-b.det*.02)-(a.q-a.det*.02));const pick=[];for(const p of out){if(pick.every(k=>Math.hypot(k.x-p.x,k.y-p.y)>24))pick.push(p);if(pick.length>=12)break}
   return pick;
 }
 function spotText(T,p){
