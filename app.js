@@ -232,10 +232,11 @@ $('loop').onchange=()=>solve();
 const parkName=p=>p.kind==='road'?'the nearest public road':p.name||'the car park';
 function parkUI(){const b=$('park'),h=here(),z=p=>Math.round(T.at(p.x,p.y));$('fStart').textContent=h?h.kind==='park'?'Parking':'Roadside start':'Start';
   if(S.fixed)return b.innerHTML='<b>Start from your GPX file</b><span class="small">Check for yourself where you can park.</span>';
-  if(!h){b.innerHTML=T.pstate==='wait'?'<b>Looking for parking</b><span class="small">The start will move to a real car park in a moment.</span>':`<b>Parking not confirmed</b><span class="small">${T.pstate==='none'?'No car park or public road is mapped within about 6 km of this summit.':'Parking data could not be loaded, so this start is a guess.'} Check Google Maps for somewhere to park before you go.</span>`;return}
+  if(!h){b.innerHTML=T.pstate==='wait'||T.pstate==='retry'?'<b>Looking for parking</b><span class="small">'+(T.pstate==='retry'?'The map server is busy, so this is trying again. Until then the start is a guess.':'The start will move to a real car park in a moment.')+'</span>':`<b>Parking not confirmed</b><span class="small">${T.pstate==='none'?'No car park or public road is mapped within about 6 km of this summit.':'Parking data could not be loaded, so this start is a guess.'} Check Google Maps for somewhere to park before you go.</span>${PWA&&T.pstate==='off'&&!M.h?'<button type="button" id="pagain" style="justify-self:start">Try again</button>':''}`;return}
   const f=[z(h)+' m high'];if(h.kind==='park'){f.push(h.fee==='no'?'free':h.fee?'charges may apply':'cost not listed');if(h.cap)f.push(h.cap+' spaces');if(h.stay)f.push('maximum stay '+h.stay)}
   const list=T.starts.filter(p=>p.kind==='park').map(p=>({p,d:Math.hypot(p.x-top0.x,p.y-top0.y)*CELL})).sort((a,b)=>a.d-b.d).slice(0,25);if(h.kind==='park'&&!list.some(l=>l.p===h))list.push({p:h,d:Math.hypot(h.x-top0.x,h.y-top0.y)*CELL});
   b.innerHTML=`<b>${h.kind==='park'?'Park at '+esc(h.name||'the car park'):'No car park mapped here'}</b><span class="small">${h.kind==='park'?esc(f.join(', '))+'.':'The start is on the nearest public road. Make sure you can stop there legally and safely, without blocking gates or passing places.'}${S.camps.length?' Check that you can leave a car overnight.':''}</span>${list.length>1?`<label class="small" for="pk">Choose where to park<select id="pk"><option value="">Best for each route</option>${list.map(({p,d})=>`<option value="${T.starts.indexOf(p)}" ${S.park&&Math.hypot(S.park.x-p.x,S.park.y-p.y)<.5?'selected':''}>${esc(p.name||'Car park')}, ${fmtKm(d)} from the top, ${z(p)} m</option>`).join('')}</select></label>`:''}`}
+$('park').onclick=e=>{if(e.target.id==='pagain'){T.pstate='retry';parkUI();paths(job)}};
 $('park').onchange=e=>{if(e.target.id!=='pk')return;push();const p=T.starts[+e.target.value];S.fixed=null;if(e.target.value===''){S.park=null;if(S.kind==='own')S.start=null}else{S.park=p;S.start={x:p.x,y:p.y}}SP=null;solve();if(campOpen()){seek();spots();campFlags()}};
 function setStarts(t,l,state){t.starts=l;t.pstate=state;S.park=S.park&&l.length?nearPark(S.park):null;if(t.fresh&&!undo.length){S.kind='quiet';S.auto=1}}
 // ---------- camping ----------
@@ -353,31 +354,44 @@ async function geocode(q,near){const a=await kept('geo:'+q,365,()=>grab('https:/
   return near?l.find(x=>Math.abs(x.lat-near.lat)<.6&&Math.abs(x.lon-near.lon)<.9)||null:l}
 async function op(data){ // Overpass, with a second try because it is often busy
   const go=u=>grab(u,{method:'POST',body:new URLSearchParams({data})});
-  try{return await go('https://overpass-api.de/api/interpreter')}catch{await new Promise(r=>setTimeout(r,2500));try{return await go('https://overpass-api.de/api/interpreter')}catch{return go('https://overpass.kumi.systems/api/interpreter')}}}
-async function paths(j){ // mapped trails, lifts and huts from OpenStreetMap, when reachable
+  try{return await go('https://overpass-api.de/api/interpreter')}catch{return go('https://overpass.kumi.systems/api/interpreter')}}
+// OpenStreetMap: parking first because every route depends on it, then paths, then water and roads. Failed parts are tried again.
+async function paths(j,tries=0){
   const t=T,[n,w]=t.toLL({x:2,y:2}),[s,e]=t.toLL({x:N-3,y:N-3}),b=[s,w,n,e].map(v=>v.toFixed(4)).join(',');
-  try{const d=await kept('osm2:'+b,60,()=>op(`[out:json][timeout:18];(way[highway~"^(path|track|footway)$"](${b});way[aerialway](${b});node[tourism=alpine_hut](${b});nwr[amenity=parking](${b}););out geom;`));
-    if(j!==job||t!==T)return;const o={ways:[],huts:[]},pk=[];
+  const got=t.got=t.got||{},ok=()=>j===job&&t===T;let bad=0;
+  for(const[k,f]of[['p',parks],['w',trails],['e',extras]]){if(got[k])continue;if(!ok())return;try{await f(j,t,b);got[k]=1}catch(x){console.warn('osm',k,String(x));bad++}}
+  if(!ok())return;
+  if(!got.p){t.pstate=bad&&tries<4?'retry':'off';parkUI()}
+  if(bad&&tries<4)setTimeout(()=>ok()&&paths(j,tries+1),[8,20,45,90][tries]*1000);
+}
+async function parks(j,t,b){
+  const d=await kept('park:'+b,60,()=>op(`[out:json][timeout:12];nwr[amenity=parking](${b});out center tags;`));if(j!==job||t!==T)return;const l=[];
+  for(const x of d.elements){const g=x.tags||{},la=x.center?x.center.lat:x.lat,lo=x.center?x.center.lon:x.lon;
+    if(/^(private|no|customers|permit|employees|residents|delivery|military)$/.test(g.access||'')||/^(no|private)$/.test(g.motor_vehicle||g.motorcar||'')||/underground|multi-storey|rooftop|garage/.test(g.parking||''))continue;
+    const p=t.fromLL(la,lo);if(p.x>3&&p.y>3&&p.x<N-4&&p.y<N-4)l.push({...p,lat:la,lon:lo,kind:'park',name:g['name:en']||g.name||'',fee:g.fee||'',cap:parseInt(g.capacity)||0,stay:g.maxstay||''})}
+  if(!l.length){if(t.pstate!=='road'&&t.pstate!=='none')t.pstate='wait';t.noPark=1;if(t.lane)roadStarts(t);return}
+  setStarts(t,l,'park');cache={};main=null;solve();again();$('hint').textContent='Parking found. Every route now starts at a car park.';
+}
+function roadStarts(t){const l=[];for(let r=4;r<N-4;r+=2)for(let q=4;q<N-4;q+=2)if(t.lane[r*N+q])l.push({x:q,y:r,kind:'road'});setStarts(t,l,l.length?'road':'none');cache={};main=null;solve()}
+async function trails(j,t,b){ // mapped trails, lifts and huts from OpenStreetMap, when reachable
+  try{const d=await kept('osm:'+b,60,()=>op(`[out:json][timeout:18];(way[highway~"^(path|track|footway)$"](${b});way[aerialway](${b});node[tourism=alpine_hut](${b}););out geom;`));
+    if(j!==job||t!==T)return;const o={ways:[],huts:[]};
     for(const x of d.elements){const g=x.tags||{};
-      if(g.amenity==='parking'){if(/^(private|no|customers|permit|employees|residents|delivery|military)$/.test(g.access||'')||/^(no|private)$/.test(g.motor_vehicle||g.motorcar||'')||/underground|multi-storey|rooftop|garage/.test(g.parking||''))continue;
-        let la=x.lat,lo=x.lon;if(x.geometry){la=x.geometry.reduce((a,q)=>a+q.lat,0)/x.geometry.length;lo=x.geometry.reduce((a,q)=>a+q.lon,0)/x.geometry.length}else if(x.bounds){la=(x.bounds.minlat+x.bounds.maxlat)/2;lo=(x.bounds.minlon+x.bounds.maxlon)/2}
-        const p=t.fromLL(la,lo);if(isFinite(p.x)&&p.x>3&&p.y>3&&p.x<N-4&&p.y<N-4)pk.push({...p,lat:la,lon:lo,kind:'park',name:g['name:en']||g.name||'',fee:g.fee||'',cap:parseInt(g.capacity)||0,stay:g.maxstay||''});continue}
       if(x.type==='node')o.huts.push({...t.fromLL(x.lat,x.lon),name:x.tags&&x.tags.name});else if(x.geometry)o.ways.push({lift:!!x.tags.aerialway,pts:x.geometry.map(g=>t.fromLL(g.lat,g.lon)).filter(p=>t.inside(p))})}
     o.ways=o.ways.filter(w=>w.pts.length>1);
     for(const w of o.ways){if(w.lift)t.hub.push(w.pts[0],w.pts[w.pts.length-1]);else for(let i=1;i<w.pts.length;i++){const a=w.pts[i-1],c=w.pts[i],k=Math.ceil(Math.hypot(c.x-a.x,c.y-a.y)*2)||1;for(let q=0;q<=k;q++)t.path[Math.round(a.y+(c.y-a.y)*q/k)*N+Math.round(a.x+(c.x-a.x)*q/k)]=1}}
-    if(pk.length)setStarts(t,pk,'park');t.hub.push(...o.huts.map(h=>({x:h.x,y:h.y})));t.osm=o;if(o.ways.some(w=>w.lift))M.lift=true;cache={};main=null;repaint();solve();again();extras(j,t,b);$('osmc').textContent='Paths, lifts and huts © OpenStreetMap contributors. Live terrain: Mapzen/AWS Terrain Tiles.';if(o.ways.length)$('hint').textContent=pk.length?'Parking and mapped paths added. Every route now starts at a car park.':'Mapped paths added. Still looking for a place to park.'}
-  catch(x){if(j===job&&t===T){t.pstate='off';if(R)parkUI()}if(j===job)$('osmc').textContent='Live terrain: Mapzen/AWS Terrain Tiles. Mapped paths could not be loaded.'}
+    t.hub.push(...o.huts.map(h=>({x:h.x,y:h.y})));t.osm=o;if(o.ways.some(w=>w.lift))M.lift=true;cache={};main=null;repaint();solve();again();$('osmc').textContent='Paths, lifts and huts © OpenStreetMap contributors. Live terrain: Mapzen/AWS Terrain Tiles.';if(o.ways.length)$('hint').textContent='Mapped paths added. Routes now use them and keep away from lifts and huts.'}
+  catch(x){if(j===job)$('osmc').textContent='Live terrain: Mapzen/AWS Terrain Tiles. Mapped paths could not be loaded yet.';throw x}
 }
-
 async function extras(j,t,b){ // streams, lakes, roads and protected areas
-  try{const d=await kept('env:'+b,60,()=>op(`[out:json][timeout:18];(way[waterway~"^(stream|river)$"](${b});way[natural=water](${b});node[natural=spring](${b});way[highway~"^(motorway|trunk|primary|secondary|tertiary|unclassified|residential|living_street)$"](${b}););out geom;is_in(${t.lat.toFixed(5)},${t.lon.toFixed(5)})->.a;area.a[boundary~"^(national_park|protected_area)$"];out tags;`));
+  {const d=await kept('env:'+b,60,()=>op(`[out:json][timeout:18];(way[waterway~"^(stream|river)$"](${b});way[natural=water](${b});node[natural=spring](${b});way[highway~"^(motorway|trunk|primary|secondary|tertiary|unclassified|residential|living_street)$"](${b}););out geom;is_in(${t.lat.toFixed(5)},${t.lon.toFixed(5)})->.a;area.a[boundary~"^(national_park|protected_area)$"];out tags;`));
     if(j!==job||t!==T)return;const c=document.createElement('canvas');c.width=c.height=N;const g=c.getContext('2d',{willReadFrequently:true}),mask=f=>{g.clearRect(0,0,N,N);g.beginPath();f();const p=g.getImageData(0,0,N,N).data,o=new Uint8Array(N*N);for(let i=0;i<N*N;i++)o[i]=p[i*4+3]>70?1:0;return o},line=l=>l.forEach((p,i)=>g[i?'lineTo':'moveTo'](p.x+.5,p.y+.5));
     const W=[],L=[],H=[],sp=[];t.park=[];for(const e of d.elements){const k=e.tags||{};if(e.type==='area'){if(k.name)t.park.push(k['name:en']||k.name)}else if(e.type==='node')sp.push(t.fromLL(e.lat,e.lon));else if(e.geometry){const l=e.geometry.map(q=>t.fromLL(q.lat,q.lon));(k.waterway?W:k.natural?L:H).push(l)}}
     t.water=mask(()=>{W.forEach(line);g.lineWidth=.9;g.stroke();for(const p of sp)g.fillRect(p.x,p.y,1,1)});t.road=mask(()=>{H.forEach(line);g.lineWidth=1;g.stroke()});const la=mask(()=>{L.forEach(line);g.fill()});for(let i=0;i<N*N;i++)if(la[i])t.lake[i]=1;t.streams=W;
     const ln=l=>mask(()=>{l.forEach(line);g.lineWidth=1;g.stroke()});t.river=ln(d.elements.filter(e=>e.geometry&&e.tags&&e.tags.waterway==='river').map(e=>e.geometry.map(q=>t.fromLL(q.lat,q.lon))));
     const small=d.elements.filter(e=>e.geometry&&e.tags&&/^(secondary|tertiary|unclassified|residential|living_street)$/.test(e.tags.highway||'')).map(e=>e.geometry.map(q=>t.fromLL(q.lat,q.lon)));t.lane=ln(small);
-    if(!(t.starts&&t.starts.length)){const l=[];for(let r=4;r<N-4;r+=2)for(let q=4;q<N-4;q+=2)if(t.lane[r*N+q])l.push({x:q,y:r,kind:'road'});setStarts(t,l,l.length?'road':'none')}
-    cache={};main=null;repaint();solve();again()}catch(x){console.warn('extras',x);if(j===job&&t===T&&t.pstate==='wait'){t.pstate='off';parkUI()}}
+    if(t.noPark&&!(t.starts&&t.starts.length))roadStarts(t);
+    cache={};main=null;repaint();solve();again()}
 }
 
 // ---------- lookup ----------
