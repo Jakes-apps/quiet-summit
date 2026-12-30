@@ -232,7 +232,7 @@ $('loop').onchange=()=>solve();
 const parkName=p=>p.kind==='road'?'the nearest public road':p.name||'the car park';
 function parkUI(){const b=$('park'),h=here(),z=p=>Math.round(T.at(p.x,p.y));$('fStart').textContent=h?h.kind==='park'?'Parking':'Roadside start':'Start';
   if(S.fixed)return b.innerHTML='<b>Start from your GPX file</b><span class="small">Check for yourself where you can park.</span>';
-  if(!h){b.innerHTML=T.pstate==='wait'||T.pstate==='retry'?'<b>Looking for parking</b><span class="small">'+(T.pstate==='retry'?'The map server is busy, so this is trying again. Until then the start is a guess.':'The start will move to a real car park in a moment.')+'</span>':`<b>Parking not confirmed</b><span class="small">${T.pstate==='none'?'No car park or public road is mapped within about 6 km of this summit.':'Parking data could not be loaded, so this start is a guess.'} Check Google Maps for somewhere to park before you go.</span>${PWA&&T.pstate==='off'&&!M.h?'<button type="button" id="pagain" style="justify-self:start">Try again</button>':''}`;return}
+  if(!h){b.innerHTML=T.pstate==='wait'||T.pstate==='retry'?'<b>Looking for parking</b><span class="small">'+(T.noPark?'No car park is mapped within about 6 km, so this is looking for the nearest public road. Until then the start is a guess.':T.pstate==='retry'?'The map server is busy, so this is trying again. Until then the start is a guess.':'The start will move to a real car park in a moment.')+'</span>':`<b>Parking not confirmed</b><span class="small">${T.pstate==='none'?'No car park or public road is mapped within about 6 km of this summit.':T.noPark?'No car park is mapped within about 6 km, and nearby roads could not be loaded, so this start is a guess.':'Parking data could not be loaded, so this start is a guess.'} Check Google Maps for somewhere to park before you go.</span>${PWA&&T.pstate==='off'&&!M.h?'<button type="button" id="pagain" style="justify-self:start">Try again</button>':''}`;return}
   const f=[z(h)+' m high'];if(h.kind==='park'){f.push(h.fee==='no'?'free':h.fee?'charges may apply':'cost not listed');if(h.cap)f.push(h.cap+' spaces');if(h.stay)f.push('maximum stay '+h.stay)}
   const list=T.starts.filter(p=>p.kind==='park').map(p=>({p,d:Math.hypot(p.x-top0.x,p.y-top0.y)*CELL})).sort((a,b)=>a.d-b.d).slice(0,25);if(h.kind==='park'&&!list.some(l=>l.p===h))list.push({p:h,d:Math.hypot(h.x-top0.x,h.y-top0.y)*CELL});
   b.innerHTML=`<b>${h.kind==='park'?'Park at '+esc(h.name||'the car park'):'No car park mapped here'}</b><span class="small">${h.kind==='park'?esc(f.join(', '))+'.':'The start is on the nearest public road. Make sure you can stop there legally and safely, without blocking gates or passing places.'}${S.camps.length?' Check that you can leave a car overnight.':''}</span>${list.length>1?`<label class="small" for="pk">Choose where to park<select id="pk"><option value="">Best for each route</option>${list.map(({p,d})=>`<option value="${T.starts.indexOf(p)}" ${S.park&&Math.hypot(S.park.x-p.x,S.park.y-p.y)<.5?'selected':''}>${esc(p.name||'Car park')}, ${fmtKm(d)} from the top, ${z(p)} m</option>`).join('')}</select></label>`:''}`}
@@ -361,13 +361,19 @@ async function paths(j,tries=0){
   const got=t.got=t.got||{},ok=()=>j===job&&t===T;let bad=0;
   for(const[k,f]of[['p',parks],['w',trails],['e',extras]]){if(got[k])continue;if(!ok())return;try{await f(j,t,b);got[k]=1}catch(x){console.warn('osm',k,String(x));bad++}}
   if(!ok())return;
-  if(!got.p){t.pstate=bad&&tries<4?'retry':'off';parkUI()}
-  if(bad&&tries<4)setTimeout(()=>ok()&&paths(j,tries+1),[8,20,45,90][tries]*1000);
+  if(!got.p||t.noPark&&!got.e){t.pstate=bad&&tries<4?'retry':'off';parkUI()}
+  if(bad&&tries<4)setTimeout(()=>ok()&&paths(j,tries+1),[15,45,120,240][tries]*1000);
+}
+async function lots(t,b){ // car parks as {lat,lon,tags}: Nominatim first (one light request per mountain), Overpass if that fails
+  const ask=async f=>{const o=(N/2-3)*f,[n,w]=t.toLL({x:MID-o,y:MID-o}),[s,e]=t.toLL({x:MID+o,y:MID+o});
+    return(await grab(`https://nominatim.openstreetmap.org/search?format=jsonv2&amenity=parking&bounded=1&limit=40&extratags=1&accept-language=en&viewbox=${[w,n,e,s].map(v=>v.toFixed(4)).join(',')}`)).filter(x=>x.type==='parking').map(x=>({lat:+x.lat,lon:+x.lon,tags:{...(x.extratags||{}),name:x.name||''}}))};
+  try{let l=await ask(1);if(l.length>=38){await new Promise(r=>setTimeout(r,1200));const have=new Set(l.map(p=>p.lat+','+p.lon));l=l.concat((await ask(.5)).filter(p=>!have.has(p.lat+','+p.lon)))}return l}
+  catch{return(await op(`[out:json][timeout:12];nwr[amenity=parking](${b});out center tags;`)).elements}
 }
 async function parks(j,t,b){
-  const d=await kept('park:'+b,60,()=>op(`[out:json][timeout:12];nwr[amenity=parking](${b});out center tags;`));if(j!==job||t!==T)return;const l=[];
+  const d={elements:await kept('park2:'+b,60,()=>lots(t,b))};if(j!==job||t!==T)return;const l=[];
   for(const x of d.elements){const g=x.tags||{},la=x.center?x.center.lat:x.lat,lo=x.center?x.center.lon:x.lon;
-    if(/^(private|no|customers|permit|employees|residents|delivery|military)$/.test(g.access||'')||/^(no|private)$/.test(g.motor_vehicle||g.motorcar||'')||/underground|multi-storey|rooftop|garage/.test(g.parking||''))continue;
+    if(/^(private|no|customers|permit|employees|residents|delivery|military)$/.test(g.access||'')||/^(no|private)$/.test(g.motor_vehicle||g.motorcar||'')||/underground|multi-storey|rooftop|garage/.test(g.parking||'')||[g.bus,g.hgv,g.tourist_bus].includes('only')||g.motorcar==='no')continue;
     const p=t.fromLL(la,lo);if(p.x>3&&p.y>3&&p.x<N-4&&p.y<N-4)l.push({...p,lat:la,lon:lo,kind:'park',name:g['name:en']||g.name||'',fee:g.fee||'',cap:parseInt(g.capacity)||0,stay:g.maxstay||''})}
   if(!l.length){if(t.pstate!=='road'&&t.pstate!=='none')t.pstate='wait';t.noPark=1;if(t.lane)roadStarts(t);return}
   setStarts(t,l,'park');cache={};main=null;solve();again();$('hint').textContent='Parking found. Every route now starts at a car park.';
