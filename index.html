@@ -97,6 +97,22 @@ h1{font-size:36px;margin-bottom:4px}
  <label class="row" style="margin-top:10px;align-items:center"><input type="checkbox" id="loop" style="width:22px;min-height:22px;accent-color:var(--red)"> Come down a different way</label></div>
 </div>
 
+<style>
+.flag.camp{pointer-events:auto;min-height:0;border:0;cursor:pointer;background:#fff;color:#17211d;border-radius:12px;padding:7px 10px;display:block}.flag.camp.on{background:#1f4d3a;color:#fff}
+.rule{padding:10px 12px;border-radius:6px;background:var(--soft);margin-bottom:12px}.rule.no{background:light-dark(#fde8ea,#4a1c22)}.rule b{display:block}
+.cc{display:grid;gap:6px;padding:12px 0;border-top:1px solid var(--line)}.cc b{font-size:17px}.nn{align-self:center;min-width:62px;text-align:center}
+.dayrow{display:grid;grid-template-columns:56px minmax(0,1fr);gap:8px;padding:7px 0;border-bottom:1px solid var(--line)}
+#gear h3{font-size:18px;margin:16px 0 4px}.gi{display:flex;gap:10px;padding:7px 0;align-items:flex-start;cursor:pointer;line-height:1.35}.gi input{width:22px;min-height:22px;flex:none;margin:1px 0 0;accent-color:var(--spruce)}
+</style>
+<div class="sec live" id="camp"><h2>Camp on the mountain</h2>
+ <p class="rule" id="rule"></p>
+ <div class="row" style="align-items:end"><label class="small" for="nights" style="flex:1 1 100px">Nights out<select id="nights"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option><option>11</option><option>12</option><option>13</option><option>14</option></select></label><button class="pri" id="auto" style="flex:2 1 170px">Plan the trip for me</button></div>
+ <div class="row" style="margin-top:8px"><button id="seek">Find spots with a view</button><button id="mCamp" aria-pressed="false">Pick my own spot</button><button id="noCamp" hidden>Clear nights</button></div>
+ <p class="small" id="campSay" role="status" style="margin-top:6px"></p>
+ <div id="mine"></div><div id="spots"></div>
+ <p class="small" style="margin-top:8px">Spots come from the shape of the ground, so they can be boggy, rocky or on private land. Arrive with daylight left to check. Use a stove rather than a fire, keep at least 60 m from water, and leave no trace.</p>
+</div>
+
 <div class="sec live"><h2>Difficulty: <span id="lvl"></span></h2><div class="meter" id="meter"></div><p id="who"></p><p class="small" id="why" style="margin-top:6px"></p></div>
 
 <div class="sec live"><h2>How quiet it should be: <span id="qs"></span></h2><p id="qwhy"></p><p class="small" style="margin-top:6px">This is an estimate. No public source counts walkers live, so nobody can promise an empty trail.</p></div>
@@ -120,6 +136,12 @@ h1{font-size:36px;margin-bottom:4px}
  <ul id="warn"></ul>
 </div>
 
+<div class="sec live"><h2>What to pack</h2>
+ <div class="row" role="group" aria-label="Type of trip"><button id="gHike" aria-pressed="false">Hiking</button><button id="gAlp" aria-pressed="false">Mountaineering</button><button id="gCamp" aria-pressed="false">Camping</button></div>
+ <p class="small" style="margin-top:8px">Chosen for this route, date and ground. <span id="gc"></span></p><p id="alpNote" hidden style="margin-top:6px">Rope, axe and crampons only help if you've been trained to use them. Take a course or hire a guide first.</p>
+ <div id="gear"></div><button id="gReset" style="margin-top:10px">Untick all</button>
+</div>
+
 <div class="sec live"><h2>Take it with you</h2>
  <div class="row"><button class="pri" id="dPlan">Offline plan for phone</button><button id="dGpx">GPX route</button><button id="dStl">3D model (STL)</button></div>
  <p class="small" style="margin-top:8px">The plan opens in any browser with no signal. Load the GPX in OsmAnd, Komoot, Garmin or Google My Maps to follow it by GPS.</p>
@@ -132,5 +154,5 @@ h1{font-size:36px;margin-bottom:4px}
 </main></div>
 <script src="lib/three.min.js"></script>
 <script src="lib/OrbitControls.js"></script>
-<script src="peaks.js"></script><script src="engine.js"></script><script src="app.js"></script>
+<script src="peaks.js"></script><script src="engine.js"></script><script src="camp.js"></script><script src="app.js"></script>
 </body></html>

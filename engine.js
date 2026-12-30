@@ -113,7 +113,7 @@ function measure(T,pts){ // adds z, slope, cumulative d to a path
   const g=gain(out.map(p=>p.z));return{pts:out,dist:d,...g};
 }
 function estimate(T,up,down,o){
-  const alt=1+Math.max(0,(up.pts[up.pts.length-1].z-2500)/100)*.01,f=PACE[o.pace]*GROUND[o.ground]*alt;
+  const alt=1+Math.max(0,(up.pts[up.pts.length-1].z-2500)/100)*.01,f=PACE[o.pace]*GROUND[o.ground]*alt*(o.load||1);
   const leg=m=>din(m.dist/1000,m.up,m.dn)*f;
   const hu=leg(up),hd=leg(down),brk=o.breaks?1/6:0;
   const tUp=hu*(1+brk),tDn=hd*(1+brk),stop=.5;
