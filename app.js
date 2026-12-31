@@ -85,13 +85,13 @@ function handle(e){const b=cv.getBoundingClientRect(),L=[['start',0,S.start],...
 let drag=null,down=null;
 cv.addEventListener('pointerdown',e=>{if(!T||!R)return;down={x:e.clientX,y:e.clientY,n:(down&&down.live?2:1),live:true};const h=handle(e);if(h){drag={h,moved:false};ctl.enabled=false;cv.setPointerCapture(e.pointerId)}},true);
 cv.addEventListener('pointermove',e=>{if(!drag)return;if(Math.hypot(e.clientX-down.x,e.clientY-down.y)<6&&!drag.moved)return;const p=pick(e);if(!p)return;if(!drag.moved){drag.moved=true;push()}
-  const[k,i]=drag.h;if(k==='start'){S.start=p}else if(k==='camps')S.camps[i]={...S.camps[i],...p,hut:undefined};else S[k][i]=p;if(k==='start')S.fixed=null;else if(k!=='camps'){S.kind='own';S.fixed=null}const c=dots.children[k==='start'?0:k==='via'?2+i:2+S.via.length+(k==='camps'?S.avoid.length:0)+i];if(c)c.position.copy(P3(p,30));dirty=true});
-addEventListener('pointerup',e=>{const d=down;if(d)d.live=false;if(drag){const g=drag;drag=null;ctl.enabled=true;if(g.moved){if(g.h[0]==='start')moveStart(S.start);solve()}else if(g.h[0]!=='start'){push();S[g.h[0]].splice(g.h[1],1);if(g.h[0]!=='camps')S.fixed=null;say('Point removed.');solve()}return}
+  const[k,i]=drag.h;if(k==='start'){S.start=p}else if(k==='camps'){const o=S.camps[i];S.camps=S.camps.map(c=>near2(c,o)?{...c,...p,hut:undefined}:c)}else S[k][i]=p;if(k==='start')S.fixed=null;else if(k!=='camps'){S.kind='own';S.fixed=null}const c=dots.children[k==='start'?0:k==='via'?2+i:2+S.via.length+(k==='camps'?S.avoid.length:0)+i];if(c)c.position.copy(P3(p,30));dirty=true});
+addEventListener('pointerup',e=>{const d=down;if(d)d.live=false;if(drag){const g=drag;drag=null;ctl.enabled=true;if(g.moved){if(g.h[0]==='start')moveStart(S.start);solve()}else if(g.h[0]==='camps'){let q=0;for(let z=0;z<g.h[1];z++)q+=S.camps[z].n;const el=$('day'+q);if(el)el.scrollIntoView({block:'center'})}else if(g.h[0]!=='start'){push();S[g.h[0]].splice(g.h[1],1);S.fixed=null;say('Point removed.');solve()}return}
   if(!d||e.target!==cv||d.n>1||Math.hypot(e.clientX-d.x,e.clientY-d.y)>7||!T||!R)return;
   const p=pick(e);if(!p)return;
   if(!tool){$('hint').textContent=`${Math.round(T.at(p.x,p.y))} m, slope ${Math.round(T.slopeAt(p.x,p.y))}°`;return}
   if(T.lake[Math.round(p.y)*N+Math.round(p.x)]&&tool!=='avoid'){$('hint').textContent="That's water. Tap dry ground.";return}
-  if(tool==='camp'){const sl=Math.round(T.slopeAt(p.x,p.y));addCamp(p);$('hint').textContent=sl>10?`That ground slopes about ${sl}°. Look for somewhere flatter.`:'Camp added. Drag it to move it.';return}push();S.fixed=null;if(tool==='start')moveStart(p);else if(tool==='avoid')S.avoid.push(p);
+  if(tool==='camp'){const sl=Math.round(T.slopeAt(p.x,p.y));campAt(p);$('hint').textContent=sl>10?`That ground slopes about ${sl}°. Look for somewhere flatter.`:'Camp added. Drag it to move it.';return}push();S.fixed=null;if(tool==='start')moveStart(p);else if(tool==='avoid')S.avoid.push(p);
   else{S.kind='own';let bi=0,bd=1e9;R.up.pts.forEach((q,i)=>{const z=Math.hypot(q.x-p.x,q.y-p.y);if(z<bd){bd=z;bi=i}});
     const pos=S.via.map(w=>{let b=0,m=1e9;R.up.pts.forEach((q,i)=>{const z=Math.hypot(q.x-w.x,q.y-w.y);if(z<m){m=z;b=i}});return b});let k=pos.findIndex(x=>x>bi);if(k<0)k=S.via.length;S.via.splice(k,0,p)}
   solve()});
@@ -103,7 +103,7 @@ function btns(){$('undo').disabled=!undo.length;$('redo').disabled=!redo.length}
 $('undo').onclick=()=>{redo.push(snap());S=JSON.parse(undo.pop());solve()};$('redo').onclick=()=>{undo.push(snap());S=JSON.parse(redo.pop());solve()};
 $('clear').onclick=()=>{push();S={kind:'quiet',start:null,via:[],avoid:[],fixed:null,camps:[]};solve()};
 const HINT={start:'Tap near where you want to park. The start jumps to the closest parking.',via:'Tap a spot the route should pass. Tap a point to remove it.',avoid:'Tap a busy place to keep away from.',camp:'Tap flat ground where you want to sleep.'};
-function setTool(t){tool=t;for(const[k,b]of[['start','mStart'],['via','mVia'],['avoid','mBusy'],['camp','mCamp']])$(b).setAttribute('aria-pressed',t===k);$('hint').textContent=HINT[t]||'Drag to turn, pinch or scroll to zoom. Tap for height and slope.'}
+function setTool(t){tool=t;if(t!=='camp')pickNight=null;for(const[k,b]of[['start','mStart'],['via','mVia'],['avoid','mBusy'],['camp','mCamp']])$(b).setAttribute('aria-pressed',t===k);$('hint').textContent=HINT[t]||'Drag to turn, pinch or scroll to zoom. Tap for height and slope.'}
 $('mStart').onclick=()=>setTool(tool==='start'?null:'start');$('mVia').onclick=()=>setTool(tool==='via'?null:'via');$('mBusy').onclick=()=>setTool(tool==='avoid'?null:'avoid');$('mCamp').onclick=()=>setTool(tool==='camp'?null:'camp');
 const press=(a,b)=>{$(a).setAttribute('aria-pressed',true);$(b).setAttribute('aria-pressed',false)};
 $('v3').onclick=()=>{flat=false;press('v3','v2');home()};$('v2').onclick=()=>{spin(false);flat=true;press('v2','v3');home()};
@@ -126,12 +126,12 @@ function solve(){
   if(!main||main.lim!==o.limit||main.pk!==pk){const a=S.avoid;S.avoid=[];main=variant('obvious');main.lim=o.limit;main.pk=pk;S.avoid=a}
   let up;
   if(S.fixed)up=S.fixed;
-  else if(S.kind==='own'&&S.start)up=thru(thread([S.start,...S.via,top0],campsOn('up')),S.avoid.length?field('own',[]):null,o);
-  else{if(S.kind==='own')S.kind='quiet';up=variant(S.kind);if(S.auto){delete S.auto;if(S.kind==='quiet'){const u=measure(T,up),e=estimate(T,u,measure(T,[...up].reverse()),o);if(e.tech>=4||e.max>=45||e.total>14||crossing(u.pts)>250&&crossing(measure(T,variant('obvious')).pts)<crossing(u.pts)-150){S.kind='obvious';up=variant('obvious')}}}S.start=up[0];if(campsOn('up').length)up=thru(thread([up[0],top0],campsOn('up')),S.kind==='obvious'?null:field(S.kind,[main]),o)}
+  else if(S.kind==='own'&&S.start)up=thru(thread([S.start,...campsOn('up'),top0],S.via),S.avoid.length?field('own',[]):null,o);
+  else{if(S.kind==='own')S.kind='quiet';up=variant(S.kind);if(S.auto){delete S.auto;if(S.kind==='quiet'){const u=measure(T,up),e=estimate(T,u,measure(T,[...up].reverse()),o);if(e.tech>=4||e.max>=45||e.total>14||crossing(u.pts)>250&&crossing(measure(T,variant('obvious')).pts)<crossing(u.pts)-150){S.kind='obvious';up=variant('obvious')}}}S.start=up[0];if(campsOn('up').length)up=thru([up[0],...campsOn('up'),top0],S.kind==='obvious'?null:field(S.kind,[main]),o)}
   if(up.length<2)up=[S.start,{x:S.start.x+.5,y:S.start.y},top0];
   let dn=[...up].reverse(),other=false;
   const dc=S.fixed?[]:campsOn('down');
-  if($('loop').checked||dc.length){dn=thru(thread([top0,S.start],dc),$('loop').checked?field('quiet',[up]):S.avoid.length?field('own',[]):null,o);other=true}
+  if($('loop').checked||dc.length){dn=thru([top0,...dc,S.start],$('loop').checked?field('quiet',[up]):S.avoid.length?field('own',[]):null,o);other=true}
   R={up:measure(T,up),down:measure(T,dn),other};update();drawRoute();btns();stash();campFlags();
 }
 const nearPark=p=>{let b=null,d=1e9;for(const q of T.starts||[]){const e=Math.hypot(q.x-p.x,q.y-p.y);if(e<d){d=e;b=q}}return b};
@@ -165,33 +165,54 @@ function update(){
   if(TR)tripDay(o);else{$('day').hidden=false;day(o)}
   prof();campUI();gearUI();landUI();
 }
-// Splits the walk into days: one per camp, plus rest nights.
+// ---------- days: a trip is a list of nights plus the day you go over the top ----------
+const HM=s=>{const m=/^(\d\d):(\d\d)$/.exec(s||'');return m?+m[1]+m[2]/60:7},near2=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)<1.5;
+const dayOf=i=>({w:'07:00',b:0,p:20,t:30,...((S.days||[])[i]||{})});
+function setDay(i,v){S.days=S.days||[];for(let k=0;k<=i;k++)S.days[k]=S.days[k]||null;S.days[i]={...(S.days[i]||{}),...v}}
+const nights=()=>S.camps.flatMap(c=>Array.from({length:c.n},()=>({x:c.x,y:c.y,hut:c.hut,side:c.side})));
+const sumDay=()=>nights().filter(c=>c.side==='up').length; // index of the summit day
+function setNights(l,k){k=clamp(k,0,l.length);S.camps=[];l.forEach((c,i)=>{const side=i<k?'up':'down',q=S.camps[S.camps.length-1];if(q&&q.side===side&&near2(q,c))q.n++;else S.camps.push({x:c.x,y:c.y,hut:c.hut,n:1,side})})}
+function places(){const l=[];for(const c of S.camps){const q=l.find(p=>near2(p,c));if(q)q.n+=c.n;else l.push({...c})}let i=0;for(const p of l)p.name=p.hut||'Camp '+(++i);return l}
+const nameOf=c=>(places().find(p=>near2(p,c))||{name:'Camp'}).name;
 function trip(o){
-  const near=(m,p)=>{let b=0,d=1e9;m.pts.forEach((q,i)=>{const e=Math.hypot(q.x-p.x,q.y-p.y);if(e<d){d=e;b=i}});return b};
-  const cs=S.camps.map((c,i)=>({c,i,leg:c.side==='down'?1:0,at:near(c.side==='down'?R.down:R.up,c)})).sort((a,b)=>a.leg-b.leg||a.at-b.at);
-  S.camps=cs.map(x=>x.c);cs.forEach((x,i)=>x.i=i); // number camps in walking order
-  const f=PACE[o.pace]*GROUND[o.ground]*(o.load||1)*(o.breaks?7/6:1)*(1+Math.max(0,(R.up.pts[R.up.pts.length-1].z-2500)/100)*.01);
-  const [h,m]=o.start.split(':').map(Number),leave=h+m/60,days=[];let leg=0,at=0,from='Start',n=0;
-  const part=(k,a,b)=>{const p=(k?R.down:R.up).pts.slice(a,b+1);if(p.length<2)return{dist:0,up:0,dn:0,t:0};const q=measure(T,p);return{...q,t:din(q.dist/1000,q.up,q.dn)*f}};
+  const near=(m,p,from)=>{let b=from,d=1e9;for(let i=from;i<m.pts.length;i++){const q=m.pts[i],e=Math.hypot(q.x-p.x,q.y-p.y);if(e<d-1e-6){d=e;b=i}}return b};
+  const base=PACE[o.pace]*GROUND[o.ground]*(o.breaks?7/6:1)*(1+Math.max(0,(R.up.pts[R.up.pts.length-1].z-2500)/100)*.01);
+  const days=[],end=R.up.pts.length-1;let leg=0,at=0,from='the car',prev=null,n=0;
+  const part=(k,a,b,f)=>{const p=(k?R.down:R.up).pts.slice(a,b+1);if(p.length<2)return{dist:0,up:0,dn:0,t:0};const q=measure(T,p);return{...q,t:din(q.dist/1000,q.up,q.dn)*f}};
   const add=d=>{const dt=new Date(o.date+'T12:00');dt.setDate(dt.getDate()+n++);const iso=dt.getFullYear()+'-'+String(dt.getMonth()+1).padStart(2,'0')+'-'+String(dt.getDate()).padStart(2,'0'),z=sun(iso,T.lat,T.lon),off=offset(iso,T.lon,M.tz),lt=v=>((v+off)%24+24)%24;
     days.push({...d,label:dt.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'}),none:z.none,set:z.none?null:lt(z.set),rise:z.none?null:lt(z.rise)})};
-  const go=(k,i,to,camp)=>{let a,b={dist:0,up:0,dn:0,t:0},top=null;
-    if(leg===0&&k===1){a=part(0,at,R.up.pts.length-1);top=leave+a.t;b=part(1,0,i)}else a=part(k,at,i);
-    const walk=a.t+b.t;add({from,to,camp,walk,leave,top,arrive:leave+walk+(top===null?0:.5),dist:a.dist+b.dist,up:a.up+b.up,dn:a.dn+b.dn,downT:b.t});leg=k;at=i;from=to};
-  for(const x of cs){const nm=x.c.hut||'Camp '+(x.i+1);go(x.leg,x.at,nm,x.c);for(let k=1;k<x.c.n;k++)add({from:nm,to:nm,camp:x.c,rest:1,walk:0,leave,top:null,dist:0,up:0,dn:0,arrive:leave})}
-  go(1,R.down.pts.length-1,'the start',null);return days;
+  const go=(k,i,to,camp)=>{const v=dayOf(n),stay=prev&&camp&&near2(prev,camp),f=base*(stay?1:o.load||1),pk=stay||!prev||prev.hut?0:v.p/60; // a light pack when the tent stays up
+    const wake=prev?HM(v.w):null,leave=prev?wake+v.b/60+pk:HM(o.start),over=leg===0&&k===1,stop=over?v.t/60:0;
+    const a=over?part(0,at,end,f):part(k,at,i,f),b=over?part(1,0,i,f):{dist:0,up:0,dn:0,t:0},top=over?leave+a.t:null,walk=a.t+b.t;
+    add({from,to,camp,stay,wake,brk:v.b,pk:pk*60,stop:stop*60,walk,leave,top,arrive:leave+walk+stop,dist:a.dist+b.dist,up:a.up+b.up,dn:a.dn+b.dn,downT:b.t});leg=k;at=i;from=to;prev=camp};
+  for(const c of S.camps){const k=c.side==='down'?1:0,nm=nameOf(c);go(k,near(k?R.down:R.up,c,k===leg?at:0),nm,c);
+    for(let q=1;q<c.n;q++){const w=HM(dayOf(n).w);add({from:nm,to:nm,camp:c,rest:1,stay:true,wake:w,walk:0,leave:w,top:null,dist:0,up:0,dn:0,arrive:w})}}
+  go(1,R.down.pts.length-1,'the car',null);return days;
+}
+function dayNotes(d,i){ // things to know about one day: [serious?, text]
+  const w=[];if(d.rest)return w;
+  if(d.none==='dark')w.push([1,'The sun does not rise. This needs winter skills and head torches.']);
+  else if(d.set!==null){if(d.arrive>d.set)w.push([1,`You'd finish ${dur(d.arrive-d.set)} after sunset. Start earlier or make it shorter.`]);else if(d.arrive>d.set-1)w.push([1,'You finish less than an hour before sunset. Start earlier or make it shorter.']);if(d.leave<d.rise-.1)w.push([0,`You set off ${dur(d.rise-d.leave)} before sunrise, so take a head torch.`])}
+  if(d.top!==null&&d.set!==null&&d.set-1-d.downT>d.leave)w.push([0,`Turn round by <b>${hhmm(d.set-1-d.downT)}</b> wherever you are, to reach ${esc(d.to)} an hour before dark.`]);
+  if(d.walk>8&&d.walk<=14)w.push([0,`That's ${dur(d.walk)} of walking. Another camp would split it.`]);
+  return w;
 }
 function tripDay(o){
   $('day').hidden=true;const w=[],k=TR.findIndex(d=>d.top!==null),sd=TR[k],last=TR[TR.length-1];
-  $('dayTx').innerHTML=TR.map((d,i)=>`<span class="dayrow"><b>Day ${i+1}</b><span>${esc(d.label)}. ${d.rest?`Rest or explore from ${esc(d.from)}.`:`${esc(d.from)} to ${esc(d.to)}: ${dur(d.walk)}, ${fmtKm(d.dist)}, ${Math.round(d.up)} m up, ${Math.round(d.dn)} m down.${d.top!==null?` Summit about ${hhmm(d.top)}.`:''} Arrive about ${hhmm(d.arrive)}${d.arrive>=24?' next day':''}.`}</span></span>`).join('');
-  TR.forEach((d,i)=>{if(d.rest)return;if(d.none==='dark')w.push([1,`Day ${i+1}: the sun does not rise. This needs winter skills and head torches.`]);else if(d.set!==null&&d.arrive>d.set-1)w.push([1,`Day ${i+1} ends ${d.arrive>d.set?dur(d.arrive-d.set)+' after sunset':'less than an hour before sunset'}. Leave earlier or make it shorter.`]);
-    if(d.walk>8&&d.walk<=14)w.push([0,`Day ${i+1} is ${dur(d.walk)} of walking with a full pack. Another camp would split it.`])});
-  const turn=sd.set===null?null:sd.set-1-sd.downT;if(turn!==null)w.push([0,`On day ${k+1}, turn round by <b>${hhmm(turn)}</b> wherever you are, to reach ${esc(sd.to)} an hour before dark.`]);
+  $('dayTx').innerHTML=`Your ${TR.length} days start on <b>${esc(TR[0].label)}</b>. You reach the summit on day ${k+1} at about <b>${hhmm(sd.top)}</b> and get back to the car on day ${TR.length} at about <b>${hhmm(last.arrive)}</b>. <a href="#" id="toDays">Change each day</a>`;
+  $('toDays').onclick=e=>{e.preventDefault();$('camp').scrollIntoView({block:'start'})};
   if((snowy()||o.ground==='snow')&&E.ava>50)w.push([1,`${fmtKm(E.ava)} of this route is on slopes of 30° or more, where avalanches start. Check the <a href="https://www.avalanches.org" target="_blank" rel="noopener">avalanche bulletin</a> every day.`]);
   if(E.max>=40)w.push([1,'Parts are steeper than 40°. Real cliffs may hide here, so check the line on Google Maps and an official map.']);
   let hi=0;for(const c of S.camps)hi=Math.max(hi,T.at(c.x,c.y));if(hi>2500)w.push([0,`You sleep at up to ${Math.round(hi)} m. Gain sleeping height slowly at altitude. Headache or nausea means go down.`]);
   w.push([0,TR.length>3?`Check a fresh forecast before each day, and arrange check-ins with someone at home for the ${TR.length} days.`:'Leave your plan and camp positions with someone who will raise the alarm.']);
-  D={s:TR[0].leave,top:sd.top,back:last.arrive,turn,warn:w,sd:k};$('warn').innerHTML=w.map(x=>`<li class="${x[0]?'bad':''}">${x[1]}</li>`).join('');
+  $('warn').innerHTML=w.map(x=>`<li class="${x[0]?'bad':''}">${x[1]}</li>`).join('');
+  D={s:TR[0].leave,top:sd.top,back:last.arrive,turn:sd.set===null?null:sd.set-1-sd.downT,sd:k,warn:[...TR.flatMap((d,i)=>dayNotes(d,i).map(x=>[x[0],`Day ${i+1}: ${x[1]}`])),...w]};
+}
+function steps(d){ // [time, what] for one day
+  if(d.rest)return[[hhmm(d.wake),'Wake up'],['',d.camp.hut?'Rest day at the hut.':'Rest day. The tent stays where it is.']];
+  const l=[];if(d.wake!==null){l.push([hhmm(d.wake),'Wake up']);if(d.brk)l.push([hhmm(d.wake),`Breakfast, ${d.brk} min`]);if(d.pk)l.push([hhmm(d.wake+d.brk/60),`Pack up camp, ${Math.round(d.pk)} min`])}
+  l.push([hhmm(d.leave),`Leave ${d.from}${d.stay?d.camp.hut?' with a light pack':' with a light pack, tent stays up':''}`]);if(d.top!==null)l.push([hhmm(d.top),`Summit${d.stop?`, ${Math.round(d.stop)} min on top`:''}`]);
+  l.push([hhmm(d.arrive)+(d.arrive>=24?' +1':''),d.to==='the car'?'Back at the car':`Arrive at ${d.to}${d.camp&&!d.camp.hut&&!d.stay?' and set up':''}`]);return l;
 }
 function day(o){
   const off=offset(o.date,T.lon,M.tz),[h,m]=o.start.split(':').map(Number),s=h+m/60,top=s+E.tUp,back=s+E.total,z=sun(o.date,T.lat,T.lon);
@@ -223,7 +244,7 @@ function prof(){const w=$('prof').clientWidth;if(!w||!R)return;PR=profile(w,170,
 const roProf=new ResizeObserver(prof);roProf.observe($('prof'));
 $('prof').style.touchAction='pan-y';
 $('prof').onpointermove=$('prof').onpointerdown=e=>{if(!PR)return;const x=e.clientX-$('prof').getBoundingClientRect().left,d=clamp((x-54)/($("prof").clientWidth-62),0,1)*PR.L;const p=PR.all.find(q=>q.d>=d)||PR.all[PR.all.length-1];const c=$('cur');c.setAttribute('x1',PR.X(p.d));c.setAttribute('x2',PR.X(p.d));c.setAttribute('visibility','visible');$('probe').textContent=`${fmtKm(p.d)} in: ${Math.round(p.z)} m high, ground ${Math.round(p.s)}° steep.`;if(probe){probe.visible=true;probe.position.copy(P3(p,25));dirty=true}};
-$('opts').onclick=e=>{const b=e.target.closest('button');if(!b||b.dataset.k===S.kind)return;push();S={kind:b.dataset.k,start:null,via:[],avoid:S.avoid,fixed:null,camps:S.camps,park:S.park};solve();setTool(null)};
+$('opts').onclick=e=>{const b=e.target.closest('button');if(!b||b.dataset.k===S.kind)return;push();S={kind:b.dataset.k,start:null,via:[],avoid:S.avoid,fixed:null,camps:S.camps,days:S.days,park:S.park};solve();setTool(null)};
 let wasW=null;
 for(const id of['date','start','pace','ground','limit','breaks'])$(id).addEventListener('change',()=>{if(!T)return;if(id==='limit')solve();else{if(id==='date'){if(!$('date').value)$('date').value=today();const w=winter();if(w!==wasW){wasW=w;$('ground').value=snowy()?'snow':'path';repaint()}}update();stash()}});
 $('loop').onchange=()=>solve();
@@ -298,20 +319,64 @@ const place0=()=>M.place||'',isMine=p=>S.camps.some(c=>Math.hypot(c.x-p.x,c.y-p.
 let flags=[];
 function campFlags(){for(const f of flags)f.el.remove();flags=[];if(!T)return;
   const add=(p,t,cls,go)=>{const el=document.createElement('button');el.type='button';el.className='flag camp '+cls;el.textContent=t;el.onclick=go;view.insertBefore(el,$('busy'));flags.push({el,p})};
-  S.camps.forEach((p,i)=>add(p,p.hut||'Camp '+(i+1),'on',()=>$('camp').scrollIntoView({block:'start'})));
+  places().forEach(p=>add(p,p.name,'on',()=>{const e=$('day'+nights().findIndex(q=>near2(q,p)));(e||$('camp')).scrollIntoView({block:'start'})}));
   if(SP&&campOpen())SP.forEach((p,i)=>{if(!isMine(p))add(p,p.hut||'Spot '+(i+1),'',()=>{const e=$('spot'+i);if(e)e.scrollIntoView({block:'center'})})});dirty=true}
 function seek(){const o=opt(),n=Math.round((Date.UTC(+o.date.slice(0,4),+o.date.slice(5,7)-1,+o.date.slice(8,10))-Date.UTC(2000,0,1))/864e5),dec=Math.asin(.3978*Math.sin((280.46+.98565*n)*RAD));
   const az=sun(o.date,T.lat,T.lon).none?null:Math.acos(clamp(Math.sin(dec)/Math.cos(T.lat*RAD),-1,1))/RAD,st=S.start,A=search(T,st,{limit:Math.min(o.limit,30)}).D,B=search(T,top0,{rev:true,limit:Math.min(o.limit,33)}).D;
   SP=ruleFor(place0()).kind==='no'?[]:findCamps(T,top0,A,B,{az,snow:snowy()||o.ground==='snow',si:Math.round(st.y)*N+Math.round(st.x)});
   for(const h of(T.osm&&T.osm.huts||[])){if(!h.name||!T.inside(h))continue;const i=Math.round(h.y)*N+Math.round(h.x);if(A[i]<14&&B[i]<16)SP.push({x:h.x,y:h.y,z:T.at(h.x,h.y),hut:h.name,q:.6})}}
-function addCamp(p){push();S.camps.push({x:p.x,y:p.y,n:1,side:'up',hut:p.hut});solve()}
+let pickNight=null;
+const spotName=(p,i)=>p.hut?p.hut+', hut':`Spot ${i+1}, ${Math.round(p.z)} m, view ${Math.round(p.view*10)}/10`;
+const mins=(l,v,z)=>[...new Set([...l,v])].sort((a,b)=>a-b).map(m=>`<option value="${m}" ${m===v?'selected':''}>${m?m+' min':z}</option>`).join('');
+function dayCards(u){
+  if(!S.camps.length||!TR)return'';const L=nights(),k=sumDay(),seen={};
+  return TR.map((d,i)=>{const v=dayOf(i),c=L[i]||null,p0=L[i-1]||null,notes=dayNotes(d,i),here=c&&places().find(p=>near2(p,c)),sp=c&&SP&&SP.find(p=>near2(p,c));
+    let ov='';if(c&&!c.hut&&u.nights){const run=L.slice(0,i+1).reverse().findIndex(q=>!near2(q,c)),m=run<0?i+1:run;if(m>u.nights)ov=`<li class="bad">That's ${m} nights in one place. The usual limit here is ${u.nights}.</li>`}
+    const opt=[];if(c)opt.push(['cur',here.name+`, ${Math.round(T.at(c.x,c.y))} m`]);if(p0&&!(c&&near2(p0,c)))opt.push(['same','Same place as last night']);opt.push(['car','Back to the car, end of trip']);
+    if(u.kind!=='no')opt.push(['map','Pick a spot on the map']);(SP||[]).forEach((p,q)=>{if(!(c&&near2(p,c)))opt.push(['s'+q,spotName(p,q)])});
+    const first=c&&!seen[here.name];if(c)seen[here.name]=1;
+    return`<section class="dc" id="day${i}"><h3>Day ${i+1}<span>${esc(d.label)}</span></h3>
+     <div class="dg">${i===0?`<label>Leave the car<input type="time" data-f="start" data-i="0" id="dw0" value="${esc($('start').value)}"></label>`:`<label>Wake up<input type="time" data-f="w" data-i="${i}" id="dw${i}" value="${esc(v.w)}"></label>`}
+     ${i&&!d.rest?`<label>Breakfast<select data-f="b" data-i="${i}" id="db${i}">${mins([0,15,30,45,60],v.b,'None')}</select></label>`:''}${i&&!d.rest&&!d.stay&&!(p0&&p0.hut)?`<label>Pack up camp<select data-f="p" data-i="${i}" id="dp${i}">${mins([10,20,30,45,60],v.p,'None')}</select></label>`:''}
+     ${i===k?`<label>Time on the summit<select data-f="t" data-i="${i}" id="dt${i}">${mins([0,15,30,60,90],v.t,'Straight over')}</select></label>`:''}</div>
+     <label class="ck"><input type="radio" name="sumday" data-f="k" data-i="${i}" id="dk${i}" ${i===k?'checked':''}> Go to the summit on this day</label>
+     <label class="dl">${c?'Then sleep at':'Then'}<select data-f="to" data-i="${i}" id="dz${i}">${opt.map(([a,b])=>`<option value="${a}" ${a===(c?'cur':'car')?'selected':''}>${esc(b)}</option>`).join('')}</select></label>
+     <ol class="st">${steps(d).map(([t,x])=>`<li><b>${t}</b><span>${esc(x)}</span></li>`).join('')}</ol>
+     <p class="small">${d.rest?'':`${dur(d.walk)} walking, ${fmtKm(d.dist)}, ${Math.round(d.up)} m up, ${Math.round(d.dn)} m down.`}${d.set!==null?` Sun ${hhmm(d.rise)} to ${hhmm(d.set)}.`:''}</p>
+     ${notes.length||ov?`<ul class="nt">${ov}${notes.map(x=>`<li class="${x[0]?'bad':''}">${x[1]}</li>`).join('')}</ul>`:''}
+     ${first?`<p class="small">${c.hut?'Book ahead, and check the hut is open.':sp?esc(spotText(T,sp)):'Slope about '+Math.round(T.slopeAt(c.x,c.y))+'°.'} <a target="_blank" rel="noopener" href="${G.camp(c)}">See it in Google Earth</a></p>`:''}
+     ${c&&TR.length>2?`<button type="button" data-rm="${i}">Remove this day</button>`:''}</section>`}).join('')+`<div class="row" style="margin-top:12px"><button type="button" class="pri" data-add="1">Add a day</button></div>`}
+function planStyle(style,n){ // two common shapes: camp first, or summit first and camp high
+  if(!SP)seek();const pool=SP.some(p=>!p.hut)?SP.filter(p=>!p.hut):[...SP];if(!pool.length)return say2('No good place to stay was found on this map. Try a different start, or pick your own spot.');
+  const L=ruleFor(place0()).nights||3,dt=p=>Math.hypot(p.x-top0.x,p.y-top0.y)*CELL,ds=p=>Math.hypot(p.x-S.start.x,p.y-S.start.y)*CELL,far=pool.filter(p=>ds(p)>1200),src=far.length?far:pool;
+  const best=style==='top'?[...src].sort((a,b)=>(dt(a)/400-a.q*4)-(dt(b)/400-b.q*4))[0]:[...src].sort((a,b)=>((a.det||0)*1.2+(dt(a)<900?1:0)-a.q*2)-((b.det||0)*1.2+(dt(b)<900?1:0)-b.q*2))[0];
+  push();const l=[best];while(l.length<n&&l.length<(best.hut?14:L))l.push(best);
+  if(l.length<n){const more=pool.filter(p=>Math.hypot(p.x-best.x,p.y-best.y)>=35).sort((a,b)=>b.q-a.q);for(const p of more){for(let q=0;q<(p.hut?14:L)&&l.length<n;q++)l.push(p);if(l.length>=n)break}}
+  S.days=[];setNights(l,style==='top'?0:1);solve();say2(l.length<n?`${l.length} nights fit here without staying too long in one place.`:'')}
+function campAt(p){if(pickNight!==null){const i=pickNight,l=nights(),k=sumDay();pickNight=null;push();l[i]={x:p.x,y:p.y};setNights(l,k);solve();setTool(null);const e=$('day'+i);if(e)e.scrollIntoView({block:'center'})}else addCamp(p)}
+function addCamp(p){ // slot a new stop in where it adds the least walking
+  push();const l=nights(),k=sumDay(),d=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),q={x:p.x,y:p.y,hut:p.hut};
+  if(l.length&&k===0){const line=[top0,...l,S.start];let b=1e9,at=0;for(let i=1;i<line.length;i++){const v=d(line[i-1],q)+d(q,line[i])-d(line[i-1],line[i]);if(v<b){b=v;at=i-1}}l.splice(at,0,q);S.days=(S.days||[]).slice();if(S.days.length>at)S.days.splice(at+1,0,null);setNights(l,0)}
+  else{const line=[S.start,...l.slice(0,k),top0];let b=1e9,at=0;for(let i=1;i<line.length;i++){const v=d(line[i-1],q)+d(q,line[i])-d(line[i-1],line[i]);if(v<b){b=v;at=i-1}}l.splice(at,0,q);if((S.days||[]).length>at)S.days.splice(at+1,0,null);setNights(l,k+1)}
+  solve()}
+$('mine').addEventListener('change',e=>{const f=e.target.dataset.f,i=+e.target.dataset.i,v=e.target.value;if(!f)return;const id=e.target.id;push();const l=nights();let k=sumDay();
+  if(f==='start'){if(v)$('start').value=v}else if(f==='w'){if(v)setDay(i,{w:v})}else if(f==='b'||f==='p'||f==='t')setDay(i,{[f]:+v});
+  else if(f==='k')setNights(l,i);
+  else if(f==='to'){if(v==='map'){undo.pop();pickNight=i;setTool('camp');$('view').scrollIntoView({block:'start'});update();return}
+    if(v==='car'){l.length=i;k=Math.min(k,i)}else if(v==='same')l[i]=l[i-1];else if(v[0]==='s')l[i]={...SP[+v.slice(1)]};
+    if(!l.length){S.camps=[];S.days=[]}else setNights(l,k)}
+  solve();const el=$(id);if(el)el.focus({preventScroll:true})});
+$('mine').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const l=nights();let k=sumDay();push();
+  if(b.dataset.rm!==undefined){const i=+b.dataset.rm;l.splice(i,1);if(k>i)k--;if(S.days)S.days.splice(i+1,1);setNights(l,k)}
+  else if(b.dataset.add){if(l.length>=14){undo.pop();return say2('14 nights is the most this plans.')}const last=l[l.length-1],L=ruleFor(place0()).nights||3,run=[...l].reverse().findIndex(q=>!near2(q,last)),m=run<0?l.length:run,p=(!last.hut&&m>=L)&&(SP||[]).filter(q=>!l.some(r=>Math.hypot(r.x-q.x,r.y-q.y)<30)).sort((a,b)=>b.q-a.q)[0];l.push(p?{x:p.x,y:p.y,hut:p.hut}:last);setNights(l,k)}
+  solve()});
 const say2=t=>{$('campSay').textContent=t};
 function planCamps(n){
-  if(!SP)seek();const L=ruleFor(place0()).nights||3,pool=[...SP].sort((a,b)=>b.q-a.q);if(!pool.length)return say2('No good place to stay was found on this map. Try a different start, or pick your own spot.');
+  if(!SP)seek();const L=ruleFor(place0()).nights||3,pool=(SP.some(p=>!p.hut)?SP.filter(p=>!p.hut):[...SP]).sort((a,b)=>b.q-a.q);if(!pool.length)return say2('No good place to stay was found on this map. Try a different start, or pick your own spot.');
   let pick=[];const far=(p,q,g)=>Math.hypot(p.x-q.x,p.y-q.y)>=g;
   for(const g of[70,55,42,30]){pick=[];for(const p of pool)if(pick.length<Math.min(n,6)&&far(p,S.start,g*.6)&&pick.every(q=>far(p,q,g)))pick.push(p);if(pick.length>=Math.min(n,3)&&pick.reduce((v,p)=>v+(p.hut?14:L),0)>=n)break}
   if(!pick.length)pick=pool.slice(0,1);
-  push();const a0=Math.atan2(S.start.y-top0.y,S.start.x-top0.x),turn=p=>((Math.atan2(p.y-top0.y,p.x-top0.x)-a0)%(2*Math.PI)+2*Math.PI)%(2*Math.PI);
+  push();S.days=[];const a0=Math.atan2(S.start.y-top0.y,S.start.x-top0.x),turn=p=>((Math.atan2(p.y-top0.y,p.x-top0.x)-a0)%(2*Math.PI)+2*Math.PI)%(2*Math.PI);
   $('spots').innerHTML='';pick.sort((a,b)=>turn(a)-turn(b));const half=Math.ceil(pick.length/2);let left=n-pick.length; // a circuit: half the camps before the summit, half after
   S.camps=pick.map((p,i)=>({x:p.x,y:p.y,hut:p.hut,n:1,side:i<half?'up':'down'}));const best=S.camps.map((c,i)=>[pick[i].q,c]).sort((a,b)=>b[0]-a[0]).map(v=>v[1]);
   for(let more=true;left>0&&more;){more=false;for(const c of best)if(left>0&&(c.hut||c.n<L)){c.n++;left--;more=true}}
@@ -319,18 +384,17 @@ function planCamps(n){
 function campUI(){
   const u=ruleFor(place0()),box=$('rule');box.className='rule '+u.kind;box.innerHTML=`<b>${RK[u.kind]}</b> ${esc(u.t)}${u.u?` <a href="${u.u}" target="_blank" rel="noopener">${esc(u.n)}</a>, checked 30 Dec 2026.`:''}${T.park&&T.park.length?` This summit is inside ${esc(T.park.slice(0,3).join(', '))}, so check its own rules too.`:''}`;
   $('mCamp').hidden=u.kind==='no';$('seek').textContent=u.kind==='no'?'Show huts':'Find spots with a view';$('noCamp').hidden=!S.camps.length;
-  $('mine').innerHTML=S.camps.map((c,i)=>{const p=SP&&SP.find(p=>Math.hypot(p.x-c.x,p.y-c.y)<1.5),over=!c.hut&&u.nights&&c.n>u.nights;
-    return`<div class="cc"><b>${c.hut?esc(c.hut):'Camp '+(i+1)}</b><span class="small">${p&&!p.hut?esc(spotText(T,p)):Math.round(T.at(c.x,c.y))+' m high'+(c.hut?'. Book ahead, and check it is open.':', slope about '+Math.round(T.slopeAt(c.x,c.y))+'°.')}${over?` <strong>That is longer than the usual limit of ${u.nights} night${u.nights>1?'s':''} in one place.</strong>`:''}</span><span class="row"><button data-n="-1" data-i="${i}" aria-label="One night less">−</button><span class="nn">${c.n} night${c.n>1?'s':''}</span><button data-n="1" data-i="${i}" aria-label="One night more">+</button><button data-side="${i}">${c.side==='up'?'Before the summit':'After the summit'}</button><a class="btn" target="_blank" rel="noopener" href="${G.camp(c)}">Google Earth</a><button data-rm="${i}">Remove</button></span></div>`}).join('');
+  if(S.camps.length&&!SP&&S.start)seek();
+  $('mine').innerHTML=dayCards(u);
   if(campOpen())spots()}
 function spots(){const L=(SP||[]).map((p,i)=>({p,i})).filter(({p})=>!isMine(p));
   $('spots').innerHTML=L.length?L.map(({p,i})=>`<div class="cc" id="spot${i}"><b>${p.hut?esc(p.hut):`Spot ${i+1}, view ${Math.round(p.view*10)}/10`}</b><span class="small">${p.hut?Math.round(p.z)+' m high. Mountain hut. Book ahead, and check it is open.':esc(spotText(T,p))}</span><span class="row"><button class="pri" data-stay="${i}">Stay here</button><button data-see="${i}">Show</button><a class="btn" target="_blank" rel="noopener" href="${G.camp(p)}">Google Earth</a></span></div>`).join(''):`<p>${S.camps.length?'Everything found is in your plan.':ruleFor(place0()).kind==='no'?'No huts are mapped here'+(PWA?' yet.':'. The online version of the app loads them.'):'No flat, safe ground with a view was found.'}</p>`}
 function again(){SP=null;if(campOpen()){seek();spots();campFlags()}}
 $('seek').onclick=()=>{if(!T)return;seek();spots();campFlags();campUI();say2('')};
-$('auto').onclick=()=>{if(!T)return;planCamps(clamp(+$('nights').value,1,14));campFlags()};
-$('noCamp').onclick=()=>{push();S.camps=[];solve();say2('')};
+$('auto').onclick=()=>{if(!T)return;const n=clamp(+$('nights').value,1,14),y=$('style').value;setTool(null);if(y==='loop')planCamps(n);else planStyle(y,n);campFlags()};
+$('noCamp').onclick=()=>{push();S.camps=[];S.days=[];solve();say2('')};
 $('spots').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.stay)return addCamp(SP[+b.dataset.stay]);if(!ctl)return;const p=SP[+b.dataset.see],t=P3(p),a=Math.atan2(p.x-top0.x,p.y-top0.y);
   flat=false;press('v3','v2');ctl.enableRotate=true;ctl.mouseButtons.LEFT=THREE.MOUSE.ROTATE;ctl.touches.ONE=THREE.TOUCH.ROTATE;ctl.target.copy(t);cam.position.set(t.x+Math.sin(a)*2600,t.y+1300,t.z+Math.cos(a)*2600);ctl.update();drawRoute()};
-$('mine').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;push();if(d.n){const c=S.camps[+d.i];c.n=clamp(c.n+ +d.n,1,14)}else if(d.side){const c=S.camps[+d.side];c.side=c.side==='up'?'down':'up'}else S.camps.splice(+d.rm,1);solve()};
 // ---------- gear ----------
 let GK=null,packed=LS('qs-gear')||{};
 function gx(){const big=TR?Math.max(...TR.map(d=>d.walk)):E.tUp+E.tDn,mo=(+$('date').value.slice(5,7)-1+(T.lat<0?6:0))%12,zt=T.at(top0.x,top0.y),sn=snowy()||$('ground').value==='snow';
@@ -366,7 +430,7 @@ async function open(m,plan){
   S={kind:'quiet',start:null,via:[],avoid:[],fixed:null,camps:[],auto:1};SP=null;T.fresh=!plan;T.pstate=(PWA||!m.id)&&!m.h?'wait':'off';
   wasW=winter();$('ground').value=snowy()?'snow':'path';
   if(plan){for(const k of['date','start','pace','ground','limit','breaks'])if(plan.o&&plan.o[k]!==undefined)$(k).value=plan.o[k];$('loop').checked=!!plan.loop;const f=a=>a?T.fromLL(a[0],a[1]):null,ok=a=>(a||[]).map(f).filter(p=>T.inside(p));
-    const st=f(plan.s);const pp=f(plan.p);S={kind:plan.k||'quiet',park:pp&&T.inside(pp)?pp:null,start:st&&T.inside(st)?st:null,via:ok(plan.v),avoid:ok(plan.a),fixed:plan.f?ok(plan.f):null,camps:(Array.isArray(plan.c)?plan.c:[]).slice(0,14).filter(Array.isArray).map(c=>({...f(c),n:clamp(c[2]|0,1,14),side:c[3]?'down':'up',hut:c[4]?String(c[4]).slice(0,60):undefined})).filter(p=>T.inside(p))};if(S.fixed&&S.fixed.length<2)S.fixed=null;wasW=winter()}
+    const st=f(plan.s);const pp=f(plan.p);S={kind:plan.k||'quiet',park:pp&&T.inside(pp)?pp:null,start:st&&T.inside(st)?st:null,via:ok(plan.v),avoid:ok(plan.a),fixed:plan.f?ok(plan.f):null,camps:(Array.isArray(plan.c)?plan.c:[]).slice(0,14).filter(Array.isArray).map(c=>({...f(c),n:clamp(c[2]|0,1,14),side:c[3]?'down':'up',hut:c[4]?String(c[4]).slice(0,60):undefined})).filter(p=>T.inside(p)),days:(Array.isArray(plan.d)?plan.d:[]).slice(0,15).map(d=>{if(!d||typeof d!=='object')return null;const o={};if(/^([01]\d|2[0-3]):[0-5]\d$/.test(d.w))o.w=d.w;for(const k of['b','p','t'])if(Number.isFinite(d[k]))o[k]=clamp(Math.round(d[k]),0,180);return o})};if(S.fixed&&S.fixed.length<2)S.fixed=null;wasW=winter()}
   for(const e of document.querySelectorAll('.live'))e.hidden=false;$('est').hidden=false;$('fTop').hidden=$('fStart').hidden=false;$('fTop').textContent=`${m.name} ${m.ele||Math.round(T.at(top0.x,top0.y))} m`;
   await new Promise(r=>setTimeout(r,20));solve();buildMesh();wait('');setTool(null);say('');
   if(!gl){$('hint').textContent='3D needs WebGL, which this browser has turned off. Times and downloads still work.'}
@@ -490,7 +554,7 @@ async function give(name,data,type){say('Preparing '+name);
     const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9000);say(name+' saved to your downloads.')}
   catch(x){say(x&&x.code==='declined'?'Download cancelled.':x&&x.code==='host_unavailable'?'This app can\'t save files. Open the page in a browser to download.':'The download did not go through. Try again in a browser.')}}
 function gpx(){const pt=(p,t)=>{const[a,b]=T.toLL(p);return`<${t} lat="${a.toFixed(6)}" lon="${b.toFixed(6)}"><ele>${T.at(p.x,p.y).toFixed(0)}</ele>`},n=esc(M.name);
-  return`<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Quiet Summit" xmlns="http://www.topografix.com/GPX/1/1">\n<metadata><name>${n}, ${NAMES[S.kind][0]}</name><desc>Worked out from terrain only. Check against an official map.</desc></metadata>\n${pt(S.start,'wpt')}<name>${here()&&here().kind==='park'?'Parking'+(here().name?', '+esc(here().name):''):'Start'}</name></wpt>\n${pt(top0,'wpt')}<name>${n}</name></wpt>\n${S.camps.map((c,i)=>pt(c,'wpt')+`<name>${c.hut?esc(c.hut):'Camp '+(i+1)}</name><desc>${c.n} night${c.n>1?'s':''}</desc></wpt>\n`).join('')}`+[['up',R.up],['down',R.down]].map(([k,m])=>`<trk><name>${n} ${k}</name><trkseg>\n${m.pts.map(p=>pt(p,'trkpt')+'</trkpt>').join('\n')}\n</trkseg></trk>`).join('\n')+'\n</gpx>\n'}
+  return`<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Quiet Summit" xmlns="http://www.topografix.com/GPX/1/1">\n<metadata><name>${n}, ${NAMES[S.kind][0]}</name><desc>Worked out from terrain only. Check against an official map.</desc></metadata>\n${pt(S.start,'wpt')}<name>${here()&&here().kind==='park'?'Parking'+(here().name?', '+esc(here().name):''):'Start'}</name></wpt>\n${pt(top0,'wpt')}<name>${n}</name></wpt>\n${places().map(c=>pt(c,'wpt')+`<name>${esc(c.name)}</name><desc>${c.n} night${c.n>1?'s':''}</desc></wpt>\n`).join('')}`+[['up',R.up],['down',R.down]].map(([k,m])=>`<trk><name>${n} ${k}</name><trkseg>\n${m.pts.map(p=>pt(p,'trkpt')+'</trkpt>').join('\n')}\n</trkseg></trk>`).join('\n')+'\n</gpx>\n'}
 function zip(name,text){ // one stored file; the page may not save .gpx directly, a zip it may
   const e=new TextEncoder(),d=e.encode(text),n=e.encode(name);let c=-1;for(const b of d){c^=b;for(let k=0;k<8;k++)c=(c>>>1)^(c&1?0xEDB88320:0)}c=~c>>>0;
   const o=new Uint8Array(30+46+22+2*n.length+d.length),v=new DataView(o.buffer),h=(p)=>{v.setUint16(p,20,true);v.setUint16(p+8,0x5C21,true);v.setUint32(p+10,c,true);v.setUint32(p+14,d.length,true);v.setUint32(p+18,d.length,true);v.setUint16(p+22,n.length,true)};
@@ -498,7 +562,7 @@ function zip(name,text){ // one stored file; the page may not save .gpx directly
   const z=q+46+n.length;v.setUint32(z,0x06054b50,true);v.setUint16(z+8,1,true);v.setUint16(z+10,1,true);v.setUint32(z+12,46+n.length,true);v.setUint32(z+16,q,true);return o}
 $('dGpx').onclick=()=>window.claude?.use?give(slug()+'-gpx.zip',zip(slug()+'.gpx',gpx()),'application/zip'):give(slug()+'.gpx',gpx(),'application/gpx+xml');
 function kml(){const c=m=>m.pts.map(p=>{const[a,b]=T.toLL(p);return b.toFixed(6)+','+a.toFixed(6)+',0'}).join(' '),n=esc(M.name),ln=(k,m,col)=>`<Placemark><name>${n} ${k}</name><Style><LineStyle><color>${col}</color><width>5</width></LineStyle></Style><LineString><tessellate>1</tessellate><coordinates>${c(m)}</coordinates></LineString></Placemark>`,pt=(p,t)=>{const[a,b]=T.toLL(p);return`<Placemark><name>${t}</name><Point><coordinates>${b.toFixed(6)},${a.toFixed(6)},0</coordinates></Point></Placemark>`},[la,lo]=T.toLL(top0);
-  return`<?xml version="1.0" encoding="UTF-8"?>\n<kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>${n}, ${NAMES[S.kind][0]}</name><LookAt><longitude>${lo.toFixed(6)}</longitude><latitude>${la.toFixed(6)}</latitude><altitude>0</altitude><heading>0</heading><tilt>65</tilt><range>9000</range></LookAt>${ln('up',R.up,'ff2a00d4')}${R.other?ln('down',R.down,'ff8f3f0b'):''}${pt(S.start,here()&&here().kind==='park'?'Parking':'Start')}${pt(top0,n)}${S.camps.map((p,i)=>pt(p,p.hut?esc(p.hut):'Camp '+(i+1))).join('')}</Document></kml>\n`}
+  return`<?xml version="1.0" encoding="UTF-8"?>\n<kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>${n}, ${NAMES[S.kind][0]}</name><LookAt><longitude>${lo.toFixed(6)}</longitude><latitude>${la.toFixed(6)}</latitude><altitude>0</altitude><heading>0</heading><tilt>65</tilt><range>9000</range></LookAt>${ln('up',R.up,'ff2a00d4')}${R.other?ln('down',R.down,'ff8f3f0b'):''}${pt(S.start,here()&&here().kind==='park'?'Parking':'Start')}${pt(top0,n)}${places().map(p=>pt(p,esc(p.name))).join('')}</Document></kml>\n`}
 $('dKml').onclick=()=>window.claude?.use?give(slug()+'-google-earth.zip',zip(slug()+'.kml',kml()),'application/zip'):give(slug()+'.kml',kml(),'application/vnd.google-earth.kml+xml');
 $('dStl').onclick=()=>{ // solid block, every second height, 1 unit = 1 mm at 1:80,000
   const q=[];for(let i=0;i<N;i+=2)q.push(i);const n=q.length,k=1000/80000,X=i=>q[i]*CELL*k,Z=(r,c)=>(T.h[q[r]*N+q[c]]-T.min)*k*1.25+3,tri=[],f=(...a)=>tri.push(a),V=(r,c,b)=>[X(c),X(n-1-r),b?0:Z(r,c)];
@@ -513,11 +577,11 @@ function planPage(){
   const ln=(p,col)=>{for(const[w,k]of[[9,'#fff'],[5,col]]){g.lineWidth=w;g.strokeStyle=k;g.lineJoin='round';g.beginPath();p.forEach((q,i)=>g[i?'lineTo':'moveTo'](q.x*z,q.y*z));g.stroke()}};if(R.other)ln(R.down.pts,'#0b3f8f');ln(R.up.pts,'#d4002a');
   const all=[...R.up.pts,...R.down.pts],bx=all.map(p=>p.x*z),by=all.map(p=>p.y*z),pad=90,l=Math.max(0,Math.min(...bx)-pad),t=Math.max(0,Math.min(...by)-pad),w=Math.min(W,Math.max(...bx)+pad)-l,h=Math.min(W,Math.max(...by)+pad)-t,k=1000/Math.max(w,h);
   const m=document.createElement('canvas');m.width=w*k;m.height=h*k;const q=m.getContext('2d');q.drawImage(c,l,t,w,h,0,0,w*k,h*k);
-  const mk=(p,s)=>{const x=(p.x*z-l)*k,y=(p.y*z-t)*k;q.font='600 24px sans-serif';const tw=q.measureText(s).width+16,lx=clamp(x-tw/2,4,m.width-tw-4),ly=y>60?y-50:y+16;q.fillStyle='#ffd21f';q.fillRect(lx,ly,tw,34);q.fillStyle='#17211d';q.fillText(s,lx+8,ly+25);q.beginPath();q.arc(x,y,9,0,7);q.fill()};mk(S.start,here()&&here().kind==='park'?'Parking':'Start');mk(top0,M.name);S.camps.forEach((c,i)=>mk(c,c.hut||'Camp '+(i+1)));
+  const mk=(p,s)=>{const x=(p.x*z-l)*k,y=(p.y*z-t)*k;q.font='600 24px sans-serif';const tw=q.measureText(s).width+16,lx=clamp(x-tw/2,4,m.width-tw-4),ly=y>60?y-50:y+16;q.fillStyle='#ffd21f';q.fillRect(lx,ly,tw,34);q.fillStyle='#17211d';q.fillText(s,lx+8,ly+25);q.beginPath();q.arc(x,y,9,0,7);q.fill()};mk(S.start,here()&&here().kind==='park'?'Parking':'Start');mk(top0,M.name);places().forEach(c=>mk(c,c.name));
   const bar=1000/CELL*z*k;q.fillStyle='#fff';q.fillRect(14,m.height-46,Math.max(bar+16,172),34);q.fillStyle='#17211d';q.fillRect(22,m.height-22,bar,4);q.font='600 18px sans-serif';q.fillText('1 km   north is up',22,m.height-27);
   const rows=[],leg=(mm,t0,tt,lab)=>{const n=6;let tot=0;const wt=mm.pts.map((p,i)=>{if(i){const a=mm.pts[i-1],dz=p.z-a.z;tot+=(p.d-a.d)/4000+(dz>0?dz/300:-dz/500)}return tot});for(let i=lab?1:0;i<=n;i++){const a=wt.findIndex(v=>v>=tot*i/n-1e-9),p=mm.pts[a<0?mm.pts.length-1:a],[la,lo]=T.toLL(p);rows.push([lab?(i===n?'Back at start':'Going down'):(i===0?'Start':i===n?'Summit':'Climbing'),hhmm(t0+tt*i/n),Math.round(p.z)+' m',fmtKm(p.d+(lab?R.up.dist:0)),la.toFixed(5)+', '+lo.toFixed(5)])}};
   if(!TR){leg(R.up,D.s,E.tUp,0);leg(R.down,D.top+E.stop,E.tDn,1)}
-  const ll=p=>T.toLL(p).map(v=>v.toFixed(5)).join(', '),table=TR?'<tr><th>Day<th>From and to<th>Walk<th>Distance<th>Up / down<th>Arrive<th>Sleep at</tr>'+TR.map((d,i)=>`<tr><td>${i+1}, ${esc(d.label)}<td>${d.rest?'Rest at '+esc(d.from):esc(d.from)+' to '+esc(d.to)}${d.top!==null?'<br>Summit '+hhmm(d.top):''}<td>${d.rest?'':dur(d.walk)}<td>${d.rest?'':fmtKm(d.dist)}<td>${d.rest?'':Math.round(d.up)+' / '+Math.round(d.dn)+' m'}<td>${d.rest?'':hhmm(d.arrive)}<td>${d.camp?ll(d.camp):''}`).join(''):'<tr><th>Stage<th>Time<th>Height<th>Distance<th>Position</tr>'+rows.map(r=>'<tr><td>'+r.join('<td>')).join('');
+  const ll=p=>T.toLL(p).map(v=>v.toFixed(5)).join(', '),table=TR?TR.map((d,i)=>`<tr><th colspan="2" style="padding-top:16px;font-size:16px">Day ${i+1}, ${esc(d.label)}</th></tr>`+steps(d).map(([t,x])=>`<tr><td><b>${t}</b><td style="white-space:normal">${esc(x)}`).join('')+(d.rest?'':`<tr><td><td style="white-space:normal">${dur(d.walk)} walking, ${fmtKm(d.dist)}, ${Math.round(d.up)} m up, ${Math.round(d.dn)} m down`)+(d.camp?`<tr><td><td>Sleep at ${ll(d.camp)}`:'')).join(''):'<tr><th>Stage<th>Time<th>Height<th>Distance<th>Position</tr>'+rows.map(r=>'<tr><td>'+r.join('<td>')).join('');
   const rl=ruleFor(place0()),pack_=gear(gearKind(),gx()).map(([t,l])=>`<h3 style="margin:14px 0 4px">${t}</h3><ul style="list-style:none;padding:0;margin:0">${l.map(([a,w])=>`<li>&#9744; ${esc(a)}${w?` <span style="color:#53605a">(${esc(w)})</span>`:''}`).join('')}</ul>`).join('');
   const n=esc(M.name),eu=T.lat>34&&T.lat<72&&T.lon>-25&&T.lon<45;
   return`<!DOCTYPE html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${n} plan</title><style>body{font:16px/1.5 system-ui,sans-serif;margin:0 auto;padding:16px;max-width:820px;color:#17211d;background:#fff}h1{margin:0;line-height:1.1}h2{margin:26px 0 8px;font-size:20px}img,svg{max-width:100%;height:auto;display:block}.s{background:#ffd21f;padding:10px 14px;font-weight:700;font-size:20px;display:flex;justify-content:space-between;margin:6px 0}div.t{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px}td,th{text-align:left;padding:6px 8px 6px 0;border-bottom:1px solid #ccd;white-space:nowrap}.b{border-bottom:1px solid #17211d;height:34px;margin-bottom:6px;color:#53605a;font-size:14px}li{margin:4px 0}</style><h1>${n}</h1><p>${esc($('sub').textContent)}. ${NAMES[S.kind][0]}, ${o.date}. Level ${E.grade} of 5, ${LEVELS[E.grade-1][0].toLowerCase()}.</p><div class="s"><span>Leave ${o.start}</span><span>${TR?`Summit day ${D.sd+1}, `:'Summit '}${hhmm(D.top)}</span></div>${TR?`<div class="s"><span>${TR.length} days</span><span>${TR.length-1} night${TR.length>2?'s':''} out</span></div>`:''}<div class="s"><span>Up ${dur(E.tUp)}</span><span>Down ${dur(E.tDn)}</span></div>${D.turn&&(TR||D.turn>D.s)?`<div class="s" style="background:#c8102e;color:#fff"><span>Turn round${TR?` on day ${D.sd+1}`:''} by</span><span>${hhmm(D.turn)}</span></div>`:''}<p>${fmtKm(E.dist)}, ${Math.round(E.asc)} m of climbing, back ${TR?`on day ${TR.length} `:''}about ${hhmm(D.back)}.</p>${$('stop').hidden?'':'<p style="border:2px solid #c8102e;padding:10px;font-weight:700">'+esc($('stop').textContent)+'</p>'}<p><b>${here()&&here().kind==='park'?'Park at '+esc(here().name||'the car park')+'</b>, '+ll(S.start)+'.':'Parking</b> is not confirmed for this start, '+ll(S.start)+'. Check before you go.'}</p><h2>Map</h2><img alt="Route map" src="${m.toDataURL('image/jpeg',.82)}"><p>Red is up${R.other?', blue is down':' and down'}. Contours every 100 m.</p><h2>Profile</h2><svg viewBox="0 0 780 190">${profile(780,190,'#17211d').s}</svg><h2>Timeline</h2><div class="t"><table>${table}</table></div>${S.camps.length?`<h2>Overnight rules</h2><p><b>${RK[rl.kind]}.</b> ${esc(rl.t)} Rules change, so check again before you go.</p>`:''}<h2>Watch for</h2><ul>${D.warn.map(x=>'<li>'+x[1]).join('')}<li>This route comes from the shape of the ground only. Check it against an official map, the forecast and closures.</ul><h2>Packing list</h2>${pack_}<h2>Emergency</h2><p>${eu?'Call <b>112</b>, the European emergency number.':'Look up the local mountain rescue number before you leave and write it here.'} Six signals a minute, then a minute's pause, is the alpine distress call.</p>${eu?'':'<div class="b">Mountain rescue</div>'}<div class="b">Person who has this plan</div><div class="b">Their phone</div><div class="b">Raise the alarm if not back by</div><p><a download="${slug()}.gpx" href="data:application/gpx+xml;base64,${btoa(String.fromCharCode(...new TextEncoder().encode(gpx())))}">Save the GPX track</a></p><p><a href="${G.dir(S.start)}">Directions to the parking or start in Google Maps</a></p></html>`}
@@ -529,7 +593,7 @@ $('fGpx').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f||
   push();S={kind:'own',start:up[0],via:[],avoid:S.avoid,fixed:up,camps:[]};solve();$('hint').textContent='Route imported.'};
 
 // ---------- saved plans ----------
-const pack=()=>{const o={};for(const k of['date','start','pace','ground','limit','breaks'])o[k]=$(k).value;const L=p=>T.toLL(p).map(v=>+v.toFixed(5));return{name:M.name,id:M.id||null,m:M.id?null:{name:M.name,lat:T.lat,lon:T.lon,ele:M.ele||null,place:M.place||'',exact:1,known:M.known?1:0,tz:M.tz||undefined},k:S.kind,s:L(S.start),v:S.via.map(L),a:S.avoid.map(L),p:S.park?L(S.park):null,c:S.camps.map(p=>[...L(p),p.n,p.side==='down'?1:0,p.hut||0]),f:S.fixed?S.fixed.map(L):null,loop:$('loop').checked,o,t:Date.now()}};
+const pack=()=>{const o={};for(const k of['date','start','pace','ground','limit','breaks'])o[k]=$(k).value;const L=p=>T.toLL(p).map(v=>+v.toFixed(5));return{name:M.name,id:M.id||null,m:M.id?null:{name:M.name,lat:T.lat,lon:T.lon,ele:M.ele||null,place:M.place||'',exact:1,known:M.known?1:0,tz:M.tz||undefined},k:S.kind,s:L(S.start),v:S.via.map(L),a:S.avoid.map(L),p:S.park?L(S.park):null,c:S.camps.map(p=>[...L(p),p.n,p.side==='down'?1:0,p.hut||0]),d:S.camps.length?(S.days||[]):[],f:S.fixed?S.fixed.map(L):null,loop:$('loop').checked,o,t:Date.now()}};
 const okPlan=p=>{if(!p||typeof p!=='object')return null;const m=p.id?INDEX.find(x=>x.id===p.id):p.m;if(!m||!isFinite(m.lat)||!isFinite(m.lon)||Math.abs(m.lat)>84)return null;if(!Object.hasOwn(NAMES,p.k))p.k='quiet';return{...m,name:String(m.name||'Mountain').slice(0,80)}};const openPlan=p=>{const m=okPlan(p);if(m)open(m,p)};
 function stash(){if(T&&R)PUT('qs-last',pack())}
 let col=null,plans=LS('qs-plans')||{};

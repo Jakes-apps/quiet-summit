@@ -103,12 +103,17 @@ h1{font-size:36px;margin-bottom:4px}
 .flag.camp{pointer-events:auto;min-height:0;border:0;cursor:pointer;background:#fff;color:#17211d;border-radius:12px;padding:7px 10px;display:block}.flag.camp.on{background:#1f4d3a;color:#fff}
 .rule{padding:10px 12px;border-radius:6px;background:var(--soft);margin-bottom:12px}.rule.no{background:light-dark(#fde8ea,#4a1c22)}.rule b{display:block}
 .cc{display:grid;gap:6px;padding:12px 0;border-top:1px solid var(--line)}.cc b{font-size:17px}.nn{align-self:center;min-width:62px;text-align:center}
-.dayrow{display:grid;grid-template-columns:56px minmax(0,1fr);gap:8px;padding:7px 0;border-bottom:1px solid var(--line)}
+.dc{padding:16px 0;border-top:1px solid var(--line);display:grid;gap:10px}.dc h3{font-size:22px;display:flex;justify-content:space-between;align-items:baseline}.dc h3 span{font:500 15px Barlow,sans-serif;color:var(--dim)}
+.dg{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px}.dg label,.dl{font-size:14px;color:var(--dim)}.dg input,.dg select,.dl select{color:var(--ink);margin-top:3px}
+.ck{display:flex;gap:10px;align-items:center;min-height:44px;cursor:pointer}.ck input{width:22px;min-height:22px;accent-color:var(--spruce)}
+.st{list-style:none;margin:0;padding:10px 12px;background:var(--soft);border-radius:6px}.st li{display:grid;grid-template-columns:64px minmax(0,1fr);padding:4px 0}.st b{font-variant-numeric:tabular-nums}
+.nt{list-style:none;margin:0;padding:0;display:grid;gap:6px;font-size:15px}.nt li{padding:8px 12px;border-radius:6px;background:var(--soft)}.nt li.bad{background:light-dark(#fde8ea,#4a1c22)}.dc>button{justify-self:start}
 #gear h3{font-size:18px;margin:16px 0 4px}.gi{display:flex;gap:10px;padding:7px 0;align-items:flex-start;cursor:pointer;line-height:1.35}.gi input{width:22px;min-height:22px;flex:none;margin:1px 0 0;accent-color:var(--spruce)}
 </style>
 <div class="sec live" id="camp"><h2>Camp on the mountain</h2>
  <p class="rule" id="rule"></p>
- <div class="row" style="align-items:end"><label class="small" for="nights" style="flex:1 1 100px">Nights out<select id="nights"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option><option>11</option><option>12</option><option>13</option><option>14</option></select></label><button class="pri" id="auto" style="flex:2 1 170px">Plan the trip for me</button></div>
+ <div class="row" style="align-items:end"><label class="small" for="nights" style="flex:1 1 90px">Nights out<select id="nights"><option selected>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option><option>11</option><option>12</option><option>13</option><option>14</option></select></label><label class="small" for="style" style="flex:2 1 200px">Kind of trip<select id="style"><option value="low">Camp first, summit next day</option><option value="top">Summit on day 1, camp near the top</option><option value="loop">Loop round the mountain</option></select></label></div>
+ <div class="row" style="margin-top:8px"><button class="pri" id="auto" style="flex:1">Plan my days</button></div>
  <div class="row" style="margin-top:8px"><button id="seek">Find spots with a view</button><button id="mCamp" aria-pressed="false">Pick my own spot</button><button id="noCamp" hidden>Clear nights</button></div>
  <p class="small" id="campSay" role="status" style="margin-top:6px"></p>
  <div id="mine"></div><div id="spots"></div>
